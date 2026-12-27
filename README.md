@@ -2,7 +2,7 @@
 
 在飞牛 NAS 上查看手机和自有服务的网络活动。按域名筛选最近连接，点开一条记录查看请求方法、响应状态和耗时。手机上可以逐条查看，桌面上可以在同一屏对比不同目标。
 
-**v1.2.0** · fnOS 原生应用 · x86-64 · Python 3.11+ · 浅色 / 深色模式
+**v1.3.0** · fnOS 原生应用 · x86-64 · Python 3.11+ · 浅色 / 深色模式
 
 [界面预览](#界面预览) · [安装](#安装) · [快速验证](#快速验证) · [连接手机](#连接手机) · [配置与端口](#配置与端口) · [常见问题](#常见问题)
 
@@ -12,11 +12,11 @@
 
 ## 界面预览
 
-手机上先选域名，再从下方的「最近请求」里点开一条记录。点「展开全部」可以浏览更多域名和 IP。搜索框支持目标、端口和状态码，例如输入 `443` 或 `200`。
+手机上先选域名，再从下方的「最近请求」里点开一条记录。点「展开全部」可以浏览更多域名和 IP。搜索框支持目标、端口、状态码、路由、查询参数和已过滤的请求与响应 JSON，例如输入 `443` 或 `200`。
 
 | 域名与最近请求 | 概览 | 请求 |
 | :---: | :---: | :---: |
-| <img src="docs/images/mobile-list.png" alt="手机端域名列表与最近请求" width="270"> | <img src="docs/images/overview.png" alt="连接目标、时间、端口和 HTTP 耗时" width="270"> | <img src="docs/images/request.png" alt="GET 方法和允许显示的请求头" width="270"> |
+| <img src="docs/images/mobile-list.png" alt="手机端域名列表与最近请求" width="270"> | <img src="docs/images/overview.png" alt="连接目标、时间、端口和 HTTP 耗时" width="270"> | <img src="docs/images/request.png" alt="APP 请求地址、查询参数和过滤后的请求正文" width="270"> |
 
 | 响应 | Cookies |
 | :---: | :---: |
@@ -24,6 +24,7 @@
 | 自有服务上报的 JSON 摘要 | 明文 HTTP 的安全属性统计 |
 
 - **暂停刷新**方便对照两条记录。暂停期间，后台仍会接收新连接。
+- **导出 APP** 会将当前筛选结果中的 APP 事件保存为 JSON 数组。在详情底部也可单独导出一条。导出只含已过滤的应用事件，不含其他代理连接。下载的文件可能仍包含服务名、主机名等信息，请检查后再分享。
 - **复制**只复制当前详情页的可见信息。分享前请检查目标地址和服务名。
 - **清空记录**会清空所有用户共享的记录，包括被筛选隐藏的条目，操作前会要求确认。
 - **记录保留**上限为 300 条，超出后先移除最早的记录。记录保存在内存中，正常重启应用后清空。
@@ -34,7 +35,7 @@
 | --- | --- | --- |
 | TCP / UDP，包括 HTTPS | 一次代理连接 | 时间、目标域名或 IP、端口、传输协议、记录编号 |
 | 明文 HTTP/1，TCP 80 | 一条连接上的首次请求和响应 | 方法、部分请求头与响应头、状态码、响应头耗时、Cookie 统计 |
-| 自有服务上报的 APP 事件 | 服务主动发送的一次调试事件 | 服务名、方法、状态码、允许的头字段和 JSON 摘要 |
+| 自有服务上报的 APP 事件 | 服务主动发送的一次调试事件 | 服务名、路由模板、查询参数、耗时、允许的头字段、请求和响应 JSON、Cookie 统计 |
 
 同一条连接可能承载多个请求，因此**连接数不等于请求数**。HTTPS 记录没有解密后的请求头、响应正文或 Cookie 信息。明文 HTTP 也不保存原始正文。Cookies 页只统计请求 Cookie 数量、响应 Set-Cookie 数量，以及其中带有 Secure、HttpOnly、SameSite 属性的条数，不保留名称或值。未采集到的数据和实测为零会分别显示。
 
@@ -76,23 +77,33 @@ SING_BOX_ARCHIVE=/path/to/sing-box-1.14.11-linux-amd64.tar.gz bash build.sh
 
 ## 快速验证
 
-在 **NAS 本机**执行下面的命令。即使手机还没有连接，也能验证事件接收、看板刷新和响应展示是否正常。
+在 **NAS 本机**、仓库根目录运行下面的命令。无需连接手机。示例事件由 [examples/event.json](examples/event.json) 提供，使用保留的示例域名，命令只访问 NAS 本地接口。
 
 ```bash
 curl -i http://127.0.0.1:28889/event \
   -H 'Content-Type: application/json' \
   -H 'X-Watch-Action: event' \
-  -d '{
-    "service": "inventory-api",
-    "method": "GET",
-    "status": 200,
-    "requestHeaders": {"Accept": "application/json"},
-    "responseHeaders": {"Content-Type": "application/json"},
-    "body": {"ok": true, "count": 3, "duration_ms": 21}
-  }'
+  --data-binary @examples/event.json
 ```
 
-终端收到 **204 No Content** 后，在看板搜索 `inventory-api`，打开「响应」，就能看到与上方截图对应的摘要。这里的 `200` 是示例服务上报的业务状态码，`204` 是看板确认接收事件的结果。此测试不验证手机到 NAS 的网络路径。
+返回 **204 No Content** 后，在看板搜索 `remaining`，选择 `inventory-api`。请求页会显示分页参数和数量，响应页会显示剩余库存 9。点击详情底部的「导出本条 JSON」可保存示例。这里的 200 是服务上报的业务状态码。此测试不验证手机到 NAS 的网络路径。
+
+```json
+{
+  "service": "inventory-api",
+  "method": "POST",
+  "origin": "https://api.example.org",
+  "route": "/v1/items/{id}/availability",
+  "query": {"page": 2, "limit": 10, "order": "asc"},
+  "requestHeaders": {"Accept": "application/json", "Content-Type": "application/json"},
+  "requestBody": {"quantity": 3, "filters": {"available": true, "sort": "stock"}},
+  "status": 200,
+  "durationMs": 42,
+  "responseHeaders": {"Content-Type": "application/json", "Cache-Control": "no-store"},
+  "responseBody": {"ok": true, "data": {"stock": 12, "remaining": 9, "status": "ready"}},
+  "cookieStats": {"cookies": 2, "setCookies": 1, "secure": 1, "httpOnly": 1, "sameSite": 1}
+}
+```
 
 <details>
 <summary>自有服务接入规范与字段限制</summary>
@@ -105,7 +116,13 @@ curl -i http://127.0.0.1:28889/event \
 | `method` | 必填，GET、POST、PUT、PATCH、DELETE、OPTIONS 或 HEAD |
 | `status` | 必填，100–599 的整数 |
 | `requestHeaders`、`responseHeaders` | 可选对象。仅显示 Accept、Content-Type、Content-Length、Content-Encoding、Date、Cache-Control，每个值最多 160 个字符 |
-| `body` | 可选对象。只接受 ok、count、total、page、duration_ms、error_code 的布尔值或绝对值不超过 2147483647 的整数 |
+| `origin`、`route` | 可选。固定 HTTP(S) 源和路由模板，例如 `/v1/items/{id}`。仅使用固定小写路径段、版本号或占位符，不传入实际 ID、URL 查询串、用户信息或片段。 |
+| `query` | 需要 route。允许分页字段 page、pageSize、limit、offset，以及 sort、order、format、active 的受限值。 |
+| `durationMs` | 非负整数，表示服务处理耗时，单位毫秒。 |
+| `requestBody`、`responseBody` | 可选 JSON 对象或数组。兼容旧的 `body` 响应字段。仅保留白名单中的数字、布尔值、固定枚举和嵌套结构。数组每层最多读取前 30 项，超过 5 层的子结构不保留。 |
+| `cookieStats` | 可选统计对象。cookies、setCookies、secure、httpOnly、sameSite 均为 0–10000 的整数。不要发送 Cookie 名称或值。 |
+
+调用方应提供固定的服务名和路由模板。过滤器无法判断合法路径段中是否夹带私人信息。没有上报的项目不会从手机流量中补全。只在本机使用此接口，不要转发到公网。
 
 请求字段无效可能返回 400，缺少必要的操作头或从网关上报返回 403，事件体过大返回 413。过滤逻辑见 [debug_event.py](app/debug_event.py)。
 

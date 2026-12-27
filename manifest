@@ -1,5 +1,5 @@
 appname = mobilewatch
-version = 1.2.0
+version = 1.3.0
 display_name = Mobile Watch
 desc = 连接监控与自有应用 HTTP 调试，支持实时搜索与清空。仅通过飞牛应用网关访问。
 platform = x86

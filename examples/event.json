@@ -1,0 +1,14 @@
+{
+  "service": "inventory-api",
+  "method": "POST",
+  "origin": "https://api.example.org",
+  "route": "/v1/items/{id}/availability",
+  "query": {"page": 2, "limit": 10, "order": "asc"},
+  "requestHeaders": {"Accept": "application/json", "Content-Type": "application/json"},
+  "requestBody": {"quantity": 3, "filters": {"available": true, "sort": "stock"}},
+  "status": 200,
+  "durationMs": 42,
+  "responseHeaders": {"Content-Type": "application/json", "Cache-Control": "no-store"},
+  "responseBody": {"ok": true, "data": {"stock": 12, "remaining": 9, "status": "ready"}},
+  "cookieStats": {"cookies": 2, "setCookies": 1, "secure": 1, "httpOnly": 1, "sameSite": 1}
+}

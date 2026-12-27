@@ -23,15 +23,20 @@ aside{background:var(--bg);border-right:none}.line{padding:16px;background:var(-
 main{display:block;height:auto;max-width:720px;padding:0 12px 36px}header{flex-wrap:wrap;gap:8px;padding:9px 14px 12px;position:sticky;top:0;z-index:2}.search{order:3;width:100%;margin:0}.search input{font-size:16px}.brand{width:30px;height:30px}strong{font-size:16px}.tools{gap:0}.icon{width:36px}#live{margin-right:5px}.bar{padding:10px 14px;position:static}.row{padding:11px 14px}.domain{min-height:45px}.req{padding-block:14px}.req b{font-size:15px}section{border:1px solid var(--line);border-radius:15px;margin-top:12px}section>div:last-child>.row:last-child{border:0}#more:not([hidden]),#back{display:grid!important;place-items:center}#domains{max-height:42dvh;overflow:auto}aside{display:none;position:fixed;inset:0;z-index:4;overscroll-behavior:contain;padding-bottom:env(safe-area-inset-bottom)}body.detail{overflow:hidden}body.detail aside{display:block}.line{padding:10px 10px 6px;gap:6px}#content{padding-inline:12px}.line b{font-size:15px}.line .meta{margin-top:1px}
 }
 @media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#10141d;--paper:#191f2c;--ink:#e8eefb;--sub:#9cabc2;--line:#293244;--blue:#8cb3ff;--wash:#203557;--green:#62ddbd;--mint:#163832;--bad:#ff9885}.badge.other{background:#433422;color:#ffcf84}#toast{background:#dbe7ff;color:#19263b}}
+.route{font:12px/1.6 ui-monospace,monospace;color:var(--blue);margin:3px 0}
+#export{padding:6px 9px;color:var(--blue);background:var(--wash);border-radius:8px;font-size:13px;white-space:nowrap}
+#save{display:block;width:100%;margin:18px 0;padding:12px;background:var(--wash);color:var(--blue);font-weight:600;border-radius:10px}
+pre{font:13px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace}
+@media(max-width:430px){.meta{flex-wrap:wrap;gap:4px}.req{gap:8px}.req .meta b{font-size:12px}}
 </style>
 <header>
 <span class="brand"><svg viewBox="0 0 24 24"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg></span><strong>Mobile Watch</strong>
-<label class="search"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="q" type="search" placeholder="搜索域名、IP、端口或状态码" aria-label="搜索记录"></label>
+<label class="search"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="q" type="search" placeholder="搜索域名、路径、参数或正文" aria-label="搜索记录"></label>
 <div class="tools"><span id="live">连接中</span><button class="icon" id="pause" aria-label="暂停刷新"></button><button class="icon" id="clearAll" aria-label="清空记录" title="清空记录" disabled></button></div>
 </header>
 <main>
 <section><div class="bar">域名列表<span class="count" id="hostCount"></span><button class="link right" id="more">展开全部</button></div><div id="domains"></div></section>
-<section><div class="bar">最近请求<span class="count" id="reqCount"></span><button class="link right" id="reset" hidden>取消筛选</button></div><div id="requests"></div></section>
+<section><div class="bar">最近请求<span class="count" id="reqCount"></span><button class="link right" id="reset" hidden>重置</button><button id="export" hidden>导出 APP</button></div><div id="requests"></div></section>
 <aside id="panel"><div class="line"><button class="icon" id="back" aria-label="返回列表"></button><div class="expand"><b id="target">请求详情</b><div class="meta" id="brief"></div></div><button class="icon" id="copy" aria-label="复制当前页" title="复制当前页"></button></div>
 <nav class="tabbar" role="tablist"></nav><div id="content"></div></aside>
 </main>
@@ -71,14 +76,29 @@ function unpack(row){
  const [method,...reqFields]=req.split('\n')
  const [head,body]=res.split('\n\n')
  const [code,...resFields]=head.split('\n')
- const duration=resFields.find(x=>/^\d+ ms$/.test(x))
+ const duration=info.durationMs!=null?info.durationMs+' ms':resFields.find(x=>/^\d+ ms$/.test(x))
  const protocol=port==='APP'?'APP':method?'HTTP':info.transport||'连接'
  return {time,name,port,method,reqFields,code,resFields,body,duration,info,protocol}
 }
 function stamp(r){return [r.time,r.info.transport,r.port==='APP'?'应用上报':'端口 '+r.port,r.duration].filter(Boolean).join(' · ')}
+function exportEvents(rows){
+ const events=rows.filter(row=>row[2]==='APP').map(row=>{
+  const r=unpack(row),m=r.info
+  const stats=Object.fromEntries(['cookies','setCookies','secure','httpOnly','sameSite'].filter(k=>m[k]!=null).map(k=>[k,m[k]]))
+  return {time:r.time,service:r.name,method:r.method,status:Number(r.code),durationMs:m.durationMs,
+   url:m.url,query:m.query,requestHeaders:Object.fromEntries(headers(r.reqFields)),
+   responseHeaders:Object.fromEntries(headers(r.resFields)),requestBody:m.requestBody,
+   responseBody:r.body?JSON.parse(r.body):undefined,cookieStats:stats}
+ })
+ if(!events.length)return
+ const blob=new Blob([JSON.stringify(events,null,2)],{type:'application/json'})
+ const link=el('a');link.download='mobilewatch-'+Date.now()+'.json'
+ link.href=URL.createObjectURL(blob);document.body.append(link);link.click();link.remove()
+ setTimeout(()=>URL.revokeObjectURL(link.href),30000)
+}
 function render(){
  const term=$('q').value.trim().toLowerCase()
- const filtered=data.filter(r=>!term||r.slice(0,5).join(' ').toLowerCase().includes(term))
+ const filtered=data.filter(r=>!term||(r.slice(0,5).join(' ')+' '+JSON.stringify(r[5]||{})).toLowerCase().includes(term))
  const counts=new Map()
  for(const r of filtered)counts.set(r[1],(counts.get(r[1])||0)+1)
  const domains=$('domains'),requests=$('requests')
@@ -96,6 +116,11 @@ function render(){
  }
  const visible=filtered.filter(r=>!host||r[1]===host)
  $('reqCount').textContent=visible.length
+ const apps=visible.filter(r=>r[2]==='APP')
+ $('export').hidden=!apps.length
+ $('export').textContent='导出 APP · '+apps.length
+ $('export').style.marginLeft=host||term?'0':'auto'
+ $('export').onclick=()=>exportEvents(apps)
  $('reset').hidden=!host&&!term
  $('clearAll').disabled=clearing||!data.length
  if(!visible.length)requests.append(empty(data.length?'没有匹配的记录':'正在等待新连接'))
@@ -110,7 +135,9 @@ function render(){
   const badge=el('span','badge trunc '+(r.method?'http':r.protocol==='UDP'?'other':''),r.method||r.protocol)
   const label=el('span','expand'),meta=el('span','meta',stamp(r))
   if(r.code)meta.append(el('b',Number(r.code)>=400?'bad':'ok',r.code))
-  label.append(el('b','trunc',r.name),meta)
+  label.append(el('b','trunc',r.name))
+  if(r.info.route)label.append(el('span','route trunc',r.info.route))
+  label.append(meta)
   b.append(badge,label,icon('next'));requests.append(b)
  }
  details()
@@ -141,23 +168,31 @@ function details(){
  const reason=r.port==='443'?'此记录只有连接信息。HTTPS 内容已加密，无法从端口和域名还原。':r.port==='APP'?'应用没有上报此项。':'此记录未包含可解析的 HTTP 信息。'
  if(tab===0){
   fields('连接信息',[['目标',r.name],['时间',r.time],['来源',r.port==='APP'?'应用上报':'代理连接'],['端口',r.port==='APP'?null:r.port],['传输协议',m.transport],['记录编号',m.id]])
-  fields('HTTP 信息',[['请求方法',r.method],['响应状态',r.code],['响应头耗时',r.duration],...headers(r.resFields).filter(([k])=>['content-type','content-length'].includes(k))])
+  fields('请求地址',[['URL',m.url]])
+  fields('HTTP 信息',[['请求方法',r.method],['响应状态',r.code],[m.durationMs!=null?'服务耗时':'响应头耗时',r.duration],...headers(r.resFields).filter(([k])=>['content-type','content-length'].includes(k))])
   if(!r.method&&!r.code)note(reason)
  }else if(tab===1){
   fields('请求信息',[['目标',r.name],['方法',r.method],['端口',r.port==='APP'?null:r.port]])
+  fields('请求地址',[['URL',m.url]])
+  fields('查询参数',Object.entries(m.query||{}))
   const items=headers(r.reqFields)
   fields('请求头',items)
-  if(!items.length)note(r.method?'未记录可展示的请求头。':reason)
+  if(m.requestBody!=null)content.append(el('h3','','请求 JSON · 已过滤'),el('pre','',JSON.stringify(m.requestBody,null,2)))
+  if(!items.length&&m.requestBody==null)note(r.method?'未记录可展示的请求头。':reason)
  }else if(tab===2){
-  fields('响应信息',[['状态码',r.code],['响应头耗时',r.duration]])
+  fields('响应信息',[['状态码',r.code],[m.durationMs!=null?'服务耗时':'响应头耗时',r.duration]])
   fields('响应头',headers(r.resFields))
-  if(r.body)content.append(el('h3','','响应摘要'),el('pre','',r.body))
-  else note(r.code?'代理只记录允许的响应头，不保存响应正文。':reason)
+  if(r.body)content.append(el('h3','','响应 JSON · 已过滤'),el('pre','',r.body))
+  else note(r.port==='APP'?'服务未上报可展示的响应 JSON。':r.code?'代理只记录允许的响应头，不保存响应正文。':reason)
  }else{
   fields('请求 Cookies',[['数量',m.cookies]])
   fields('响应 Cookies',[['设置数量',m.setCookies],['Secure',m.secure],['HttpOnly',m.httpOnly],['SameSite',m.sameSite]])
   if(m.cookies==null&&m.setCookies==null)note(r.port==='443'?reason:'此记录没有 Cookie 统计信息。')
   note('仅统计数量和安全属性，不保存 Cookie 名称或值。')
+ }
+ if(r.port==='APP'){
+  const save=button('',()=>exportEvents([selected]));save.id='save'
+  save.textContent='导出本条 JSON';content.append(save)
  }
 }
 function back(){document.body.classList.remove('detail');if(small.matches){selected=null;render()}}
@@ -172,7 +207,7 @@ function toast(msg){
  timer=setTimeout(()=>$('toast').hidden=true,2300)
 }
 $('copy').onclick=async()=>{
- const text=[$('target').textContent,tabs[tab],content.innerText].join('\n')
+ const text=[$('target').textContent,tabs[tab],content.innerText.replace(/导出本条 JSON\s*$/,'').trim()].join('\n')
  try{await navigator.clipboard.writeText(text);toast('已复制当前页')}
  catch{
   const range=document.createRange();range.selectNodeContents(content)
