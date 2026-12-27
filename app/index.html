@@ -2,6 +2,7 @@
 <style>body{background:#101b24;color:#eef6fa;font:16px system-ui;margin:7vh auto;padding:0 4%;max-width:900px}small,b{color:#5ce0bb}input{box-sizing:border-box;width:100%;background:#1e303d;border:1px solid #405666;padding:14px;color:white;border-radius:8px;font-size:16px}table{width:100%;border-collapse:collapse;text-align:left;margin:22px 0}td,th{padding:13px 4px;border-bottom:1px solid #30414e}td{font:14px monospace}td:nth-child(2){overflow-wrap:anywhere;padding:0 10px}th,p{color:#a6bac9;font-size:14px}summary{cursor:pointer;color:#5ce0bb}pre{white-space:pre-wrap;overflow-wrap:anywhere}button{float:right;border:1px solid #b57879;color:#ffb8b6;background:#30232c;border-radius:8px;padding:10px 16px;cursor:pointer;font-size:15px}button:disabled{opacity:.5;cursor:default}button:hover{border-color:currentColor}#notice{color:#a6bac9;display:block;font-size:14px}</style>
 <small>MOBILE WATCH &nbsp; / &nbsp; NAS</small><button id="clearAll" disabled>清空记录</button><h1>&#23454;&#26102;&#36830;&#25509;</h1><b id=statusText></b><span id="notice" role="status"></span><p>TCP / UDP &nbsp; &middot; &nbsp; &#26368;&#36817; 300 &#26465;</p><p>HTTPS 仅显示连接。HTTP 80 显示首次请求与响应头。APP 显示自有服务上报的调试信息。展开详情时暂停刷新。</p><input placeholder="&#25628;&#32034;&#22495;&#21517;&#25110; IP" id=q><table><thead><tr><th>&#26102;&#38388;<th>&#30446;&#26631;<th>&#31471;&#21475;</thead><tbody id=records></tbody></table>
 <script>
+const base = location.pathname.replace(/\/+$/, '')
 let data=[]
 function draw(){records.replaceChildren();for(let row of data)if(row.join(' ').toLowerCase().includes(q.value.toLowerCase())){let tr=records.insertRow();for(let value of row.slice(0,3))tr.insertCell().textContent=value
 if(row[3]||row[4]){
@@ -24,7 +25,7 @@ async function refresh(){
  let version=generation
  try{
   if(busy)return
-  const res=await fetch('/data',{cache:'no-store'})
+  const res=await fetch(base+'/data',{cache:'no-store'})
   if(!res.ok)throw Error()
   const next=await res.json()
   if(version===generation&&(!next.length||!document.querySelector('details[open]'))){data=next;render()}
@@ -35,7 +36,7 @@ clearBtn.onclick=async()=>{
  if(busy||!confirm('清空所有设备的全部连接记录？包括搜索隐藏的记录。清空后无法恢复，新连接仍会显示。'))return
  busy=true;generation++;clearBtn.disabled=true;msg.textContent='正在清空…'
  try{
-  const res=await fetch('/clear',{method:'POST',headers:{'X-Watch-Action':'clear'}})
+  const res=await fetch(base+'/clear',{method:'POST',headers:{'X-Watch-Action':'clear'}})
   if(res.status!==204)throw Error()
   data=[];q.value='';render();msg.textContent='记录已清空，正在接收新连接。'
  }catch{msg.textContent='未能确认清空结果，请刷新后重试。'}

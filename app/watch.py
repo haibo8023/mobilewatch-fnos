@@ -8,7 +8,7 @@ from pathlib import Path
 import re
 import secrets
 import signal
-import socket
+import socketserver
 import subprocess
 import threading
 import time
@@ -21,18 +21,10 @@ state = Path(os.environ['TRIM_PKGVAR'])
 config = state / 'settings.json'
 os.umask(0o077)
 if not config.exists():
-    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
-        sock.connect(('1.1.1.1', 53))
-        addr = sock.getsockname()[0]
-    if not ipaddress.ip_address(addr).is_private:
-        raise ValueError('Set a private LAN IP in settings.json')
-    config.write_text(json.dumps(dict(lan=addr, clients=[str(ipaddress.ip_network(addr+'/24', strict=False))],
-                                      password=secrets.token_urlsafe(24)), indent=2))
+    config.write_text(json.dumps(dict(password=secrets.token_urlsafe(24)), indent=2))
 settings = json.loads(config.read_text())
-lan = str(ipaddress.IPv4Address(settings['lan']))
-allowed = [ipaddress.ip_network(n) for n in settings['clients']]
-if not all(n.is_private for n in allowed) or len(settings['password'])<16:
-    raise ValueError('Invalid client networks or proxy password')
+if len(settings['password'])<16:
+    raise ValueError('Invalid proxy password')
 restore = state / 'restore.json'
 if restore.exists():
     rows.extend(json.loads(restore.read_text()))
@@ -43,20 +35,29 @@ class Page(http.server.BaseHTTPRequestHandler):
     def log_message(self,*args):
         pass
 
+    def route(self):
+        path = self.path.split('?', 1)[0]
+        if isinstance(self.server, Gateway):
+            prefix = '/app/mobilewatch'
+            if path == prefix:
+                return '/'
+            if path.startswith(prefix + '/'):
+                return path[len(prefix):]
+        return path
+
     def valid(self):
-        addr = ipaddress.ip_address(self.client_address[0])
-        host = self.headers.get('Host','')
-        if host.count(':') != 1 or host.split(':')[0] not in [lan,'localhost','127.0.0.1',*settings.get('hosts',[])]:
-            return False
-        return addr.is_loopback or any(addr in n for n in allowed)
+        if isinstance(self.server, Gateway):
+            return self.route() in ('/', '/data', '/clear')
+        return (self.client_address[0]=='127.0.0.1' and self.path=='/event'
+                and self.headers.get('Host') in ('127.0.0.1:28889','localhost:28889'))
 
     def do_POST(self):
         if not self.valid():
             return self.send_error(403)
         action = self.headers.get('X-Watch-Action')
-        if self.path == '/clear' and action == 'clear':
+        if self.route() == '/clear' and action == 'clear':
             rows.clear()
-        elif self.path == '/event' and action == 'event' and self.client_address[0]=='127.0.0.1' and self.headers.get('Host') in ('127.0.0.1:28889','localhost:28889'):
+        elif self.path == '/event' and action == 'event' and not isinstance(self.server, Gateway):
             try:
                 size = int(self.headers.get('Content-Length','0'))
                 if not 0 < size <= 16384:
@@ -73,7 +74,7 @@ class Page(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         if not self.valid():
             return self.send_error(403)
-        path = self.path.split('?')[0]
+        path = self.route()
         if path not in ('/','/data'):
             return self.send_error(404)
         api = path=='/data'
@@ -81,11 +82,15 @@ class Page(http.server.BaseHTTPRequestHandler):
         self.send_response(200)
         self.send_header('Content-Type',('application/json' if api else 'text/html')+'; charset=utf-8')
         self.send_header('Cache-Control','no-store')
-        self.send_header('X-Frame-Options','DENY')
+        self.send_header('X-Frame-Options','SAMEORIGIN' if isinstance(self.server, Gateway) else 'DENY')
         self.send_header('X-Content-Type-Options','nosniff')
         self.send_header('Content-Length',str(len(body)))
         self.end_headers()
         self.wfile.write(body)
+
+
+class Gateway(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
+    daemon_threads = True
 
 
 class Server(http.server.ThreadingHTTPServer):
@@ -104,8 +109,13 @@ def run():
         address = ipaddress.IPv6Address(int(row.split()[0],16))
         if address.is_global:
             cfg['route']['rules'][2]['ip_cidr'].append(str(ipaddress.ip_network((address,64),strict=False)))
-    port = settings.get('webPort',28889)
-    servers = [Server((host,port),Page) for host in ('127.0.0.1',lan)]
+    servers = [Server(('127.0.0.1',28889),Page)]
+    # fnOS authenticates the session before passing requests to this socket.
+    sock_path = Path('mobilewatch.sock')
+    if sock_path.is_socket():
+        sock_path.unlink()
+    servers.append(Gateway(str(sock_path.absolute()), Page))
+    sock_path.chmod(0o666)
     for server in servers:
         threading.Thread(target=server.serve_forever,daemon=True).start()
     thread=threading.Thread(target=lambda:asyncio.run(relay.serve(rows)),daemon=True)
