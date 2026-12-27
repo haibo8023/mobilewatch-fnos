@@ -1,46 +1,229 @@
-<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Mobile Watch</title>
-<style>body{background:#101b24;color:#eef6fa;font:16px system-ui;margin:7vh auto;padding:0 4%;max-width:900px}small,b{color:#5ce0bb}input{box-sizing:border-box;width:100%;background:#1e303d;border:1px solid #405666;padding:14px;color:white;border-radius:8px;font-size:16px}table{width:100%;border-collapse:collapse;text-align:left;margin:22px 0}td,th{padding:13px 4px;border-bottom:1px solid #30414e}td{font:14px monospace}td:nth-child(2){overflow-wrap:anywhere;padding:0 10px}th,p{color:#a6bac9;font-size:14px}summary{cursor:pointer;color:#5ce0bb}pre{white-space:pre-wrap;overflow-wrap:anywhere}button{float:right;border:1px solid #b57879;color:#ffb8b6;background:#30232c;border-radius:8px;padding:10px 16px;cursor:pointer;font-size:15px}button:disabled{opacity:.5;cursor:default}button:hover{border-color:currentColor}#notice{color:#a6bac9;display:block;font-size:14px}</style>
-<small>MOBILE WATCH &nbsp; / &nbsp; NAS</small><button id="clearAll" disabled>清空记录</button><h1>&#23454;&#26102;&#36830;&#25509;</h1><b id=statusText></b><span id="notice" role="status"></span><p>TCP / UDP &nbsp; &middot; &nbsp; &#26368;&#36817; 300 &#26465;</p><p>HTTPS 仅显示连接。HTTP 80 显示首次请求与响应头。APP 显示自有服务上报的调试信息。展开详情时暂停刷新。</p><input placeholder="&#25628;&#32034;&#22495;&#21517;&#25110; IP" id=q><table><thead><tr><th>&#26102;&#38388;<th>&#30446;&#26631;<th>&#31471;&#21475;</thead><tbody id=records></tbody></table>
-<script>
-const base = location.pathname.replace(/\/+$/, '')
-let data=[]
-function draw(){records.replaceChildren();for(let row of data)if(row.join(' ').toLowerCase().includes(q.value.toLowerCase())){let tr=records.insertRow();for(let value of row.slice(0,3))tr.insertCell().textContent=value
-if(row[3]||row[4]){
-let cell=records.insertRow().insertCell();cell.colSpan=3
-let d=document.createElement('details'),label=document.createElement('summary'),pre=document.createElement('pre')
-label.textContent=row[3].split('\n')[0]+'  /  '+(row[4].split('\n')[0]||'...')
-pre.textContent='请求与请求头\n'+row[3]+'\n\n响应状态、响应头与摘要\n'+row[4]
-d.append(label,pre);cell.append(d)
-}}}
-q.oninput=draw
-
-const clearBtn=document.getElementById('clearAll'), msg=document.getElementById('notice')
-let generation=0,busy=false
-function render(){
- draw()
- statusText.textContent='● LIVE   '+data.length+' / 300'
- clearBtn.disabled=busy||!data.length
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mobile Watch · 网络请求</title>
+<style>
+:root{color-scheme:light;--bg:#f4f6fb;--paper:#fff;--ink:#182742;--sub:#65758d;--line:#e6ebf2;--blue:#215ce1;--wash:#edf3ff;--green:#087c64;--mint:#e1f7ef;--bad:#c74436}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}button,input{font:inherit;color:inherit;border:0;background:none;min-width:0}button{cursor:pointer;padding:0;touch-action:manipulation}button:disabled{opacity:.4;cursor:default}button:focus-visible,input:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}svg{width:19px;height:19px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+header,.row,.tools,.line,.bar,.search,.tabbar{display:flex;align-items:center;gap:10px}header{padding:12px 20px;background:var(--paper);border-bottom:1px solid var(--line)}.brand{display:grid;place-items:center;background:linear-gradient(135deg,#488aff,#214bd6);border-radius:10px;color:white;width:34px;height:34px}.brand svg{width:26px;height:26px}strong{font-size:18px;letter-spacing:-.5px}.tools{margin-left:auto;gap:2px}.icon{width:40px;height:40px;display:grid;place-items:center;border-radius:10px}.icon:hover,.row:hover{background:var(--bg)}
+#live{color:var(--green);font-size:12px;font-weight:600;margin-right:8px;display:flex;align-items:center;gap:7px}#live:before{content:'';background:currentColor;border-radius:50%;width:7px;height:7px;box-shadow:0 0 0 4px var(--mint)}#live.off{color:var(--bad)}
+.search{margin-left:4%;width:min(33vw,460px);background:var(--bg);border-radius:10px;padding:0 12px;color:var(--sub)}input{width:100%;height:38px;font-size:15px;color:var(--ink)}input:focus-visible{outline:none}.search:focus-within{box-shadow:inset 0 0 0 1px var(--blue)}
+main{display:grid;grid-template-columns:minmax(218px,24%) minmax(300px,34%) 1fr;height:calc(100dvh - 65px);max-width:1750px;margin:auto}
+section,aside{min-width:0;background:var(--paper);overflow:auto;border-right:1px solid var(--line);scrollbar-width:thin}
+.bar{font-weight:650;font-size:15px;padding:14px 18px;background:var(--paper);position:sticky;top:0;z-index:1;border-bottom:1px solid var(--line)}
+.count{font:600 12px/21px ui-monospace,monospace;color:var(--sub);background:var(--bg);border-radius:7px;padding:0 7px}
+.right{margin-left:auto}.link{font-weight:500;color:var(--blue);font-size:13px;min-height:28px}.row{width:100%;text-align:left;padding:13px 17px;min-height:49px;border-bottom:1px solid var(--line);position:relative}.row.selected{background:var(--wash);box-shadow:inset 3px 0 var(--blue);color:var(--blue)}.row.selected .count{color:var(--blue);background:var(--paper)}
+.trunc{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;display:block;min-width:0}.expand{flex:1;min-width:0}.domain{font-weight:500}.domain svg{color:var(--sub);width:17px}.selected svg{color:var(--blue)}.req{gap:12px;padding-block:15px}.req b{font-size:14px;font-weight:600}.req>svg{color:var(--sub);width:14px}.badge{min-width:46px;max-width:82px;padding:5px 6px;font:700 11px/16px ui-monospace,monospace;border-radius:7px;color:var(--blue);background:var(--wash);text-align:center}.badge.http{color:var(--green);background:var(--mint)}.badge.other{color:#945b0a;background:#fff1d4}.selected .badge{background:var(--paper)}.meta{margin-top:4px;display:flex;align-items:center;gap:8px;color:var(--sub);font-size:12px;font-variant-numeric:tabular-nums}.ok{color:var(--green)}.bad{color:var(--bad)}
+aside{background:var(--bg);border-right:none}.line{padding:16px;background:var(--paper)}.line b{display:block;font-size:16px;overflow-wrap:anywhere}.tabbar{gap:0;background:var(--paper);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:2}.tabbar button{flex:1;height:47px;font-weight:500;color:var(--sub);position:relative}.tabbar button[aria-selected=true]{color:var(--blue);font-weight:650}.tabbar button[aria-selected=true]:after{content:'';height:3px;background:var(--blue);width:36px;border-radius:5px;position:absolute;bottom:0;left:50%;transform:translateX(-50%)}
+#content{padding:0 16px 40px}h3{font-size:13px;color:var(--sub);margin:20px 4px 8px;font-weight:600}dl,pre,.note{margin:0;background:var(--paper);border:1px solid var(--line);border-radius:12px;overflow:hidden}dl div{display:grid;grid-template-columns:minmax(88px,32%) 1fr;padding:13px 14px;gap:10px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}dl div:last-child{border:0}dt{color:var(--sub)}dd{margin:0;white-space:pre-wrap;user-select:text}pre,.note{padding:16px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.8}.note{margin-top:15px;color:var(--sub);font-size:13px}.empty{color:var(--sub);text-align:center;padding:48px 12px}.empty svg{display:block;margin:0 auto 14px;width:34px;height:34px;color:var(--blue)}
+#toast{position:fixed;bottom:32px;left:50%;transform:translateX(-50%);background:#182742;color:#fff;padding:10px 20px;border-radius:12px;z-index:5;width:max-content;max-width:90%}
+#back,#more,[hidden]{display:none!important}
+@media(max-width:955px){
+main{display:block;height:auto;max-width:720px;padding:0 12px 36px}header{flex-wrap:wrap;gap:8px;padding:9px 14px 12px;position:sticky;top:0;z-index:2}.search{order:3;width:100%;margin:0}.search input{font-size:16px}.brand{width:30px;height:30px}strong{font-size:16px}.tools{gap:0}.icon{width:36px}#live{margin-right:5px}.bar{padding:10px 14px;position:static}.row{padding:11px 14px}.domain{min-height:45px}.req{padding-block:14px}.req b{font-size:15px}section{border:1px solid var(--line);border-radius:15px;margin-top:12px}section>div:last-child>.row:last-child{border:0}#more:not([hidden]),#back{display:grid!important;place-items:center}#domains{max-height:42dvh;overflow:auto}aside{display:none;position:fixed;inset:0;z-index:4;overscroll-behavior:contain;padding-bottom:env(safe-area-inset-bottom)}body.detail{overflow:hidden}body.detail aside{display:block}.line{padding:10px 10px 6px;gap:6px}#content{padding-inline:12px}.line b{font-size:15px}.line .meta{margin-top:1px}
 }
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#10141d;--paper:#191f2c;--ink:#e8eefb;--sub:#9cabc2;--line:#293244;--blue:#8cb3ff;--wash:#203557;--green:#62ddbd;--mint:#163832;--bad:#ff9885}.badge.other{background:#433422;color:#ffcf84}#toast{background:#dbe7ff;color:#19263b}}
+</style>
+<header>
+<span class="brand"><svg viewBox="0 0 24 24"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg></span><strong>Mobile Watch</strong>
+<label class="search"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="q" type="search" placeholder="搜索域名、IP、端口或状态码" aria-label="搜索记录"></label>
+<div class="tools"><span id="live">连接中</span><button class="icon" id="pause" aria-label="暂停刷新"></button><button class="icon" id="clearAll" aria-label="清空记录" title="清空记录" disabled></button></div>
+</header>
+<main>
+<section><div class="bar">域名列表<span class="count" id="hostCount"></span><button class="link right" id="more">展开全部</button></div><div id="domains"></div></section>
+<section><div class="bar">最近请求<span class="count" id="reqCount"></span><button class="link right" id="reset" hidden>取消筛选</button></div><div id="requests"></div></section>
+<aside id="panel"><div class="line"><button class="icon" id="back" aria-label="返回列表"></button><div class="expand"><b id="target">请求详情</b><div class="meta" id="brief"></div></div><button class="icon" id="copy" aria-label="复制当前页" title="复制当前页"></button></div>
+<nav class="tabbar" role="tablist"></nav><div id="content"></div></aside>
+</main>
+<div id="toast" role="status" hidden></div>
+<script>
+'use strict'
+const $=id=>document.getElementById(id), base=location.pathname.replace(/\/+$/,'')
+const small=matchMedia('(max-width:955px)')
+const paths={
+ pause:'M8 5v14M16 5v14',play:'M6 4v16l14-8z',clear:'M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7',
+ back:'m15 5-7 7 7 7',next:'m9 6 6 6-6 6',copy:'M9 9h11v12H9zM5 15H3V3h11v2',
+ globe:'M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0M2 12h20M12 2c-6 6-6 14 0 20 6-6 6-14 0-20',
+ list:'M8 6h13M8 12h13M8 18h13M3 6h.2M3 12h.2M3 18h.2',
+ stack:'m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5'
+}
+function icon(name){
+ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
+ svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true')
+ const path=document.createElementNS(svg.namespaceURI,'path')
+ path.setAttribute('d',paths[name]);svg.append(path);return svg
+}
+function el(tag,cls='',text=''){
+ const node=document.createElement(tag);node.className=cls;node.textContent=text;return node
+}
+function button(cls,fn){const b=el('button',cls);b.onclick=fn;return b}
+function empty(text){const e=el('div','empty',text);e.prepend(icon('stack'));return e}
+for(const [id,key] of Object.entries({copy:'copy',back:'back',pause:'pause',clearAll:'clear'}))$(id).append(icon(key))
+let data=[],host='',expanded=false,selected=null,tab=0,paused=false,clearing=false,revision=0,last='',timer
+const tabs=['概览','请求','响应','Cookies']
+const nav=document.querySelector('nav'),content=$('content')
+tabs.forEach((title,i)=>{
+ const b=button('',()=>{tab=i;details();$('panel').scrollTop=0})
+ b.setAttribute('role','tab');b.textContent=title;nav.append(b)
+})
+function unpack(row){
+ const [time,name,port,req='',res='',info={}]=row
+ const [method,...reqFields]=req.split('\n')
+ const [head,body]=res.split('\n\n')
+ const [code,...resFields]=head.split('\n')
+ const duration=resFields.find(x=>/^\d+ ms$/.test(x))
+ const protocol=port==='APP'?'APP':method?'HTTP':info.transport||'连接'
+ return {time,name,port,method,reqFields,code,resFields,body,duration,info,protocol}
+}
+function stamp(r){return [r.time,r.info.transport,r.port==='APP'?'应用上报':'端口 '+r.port,r.duration].filter(Boolean).join(' · ')}
+function render(){
+ const term=$('q').value.trim().toLowerCase()
+ const filtered=data.filter(r=>!term||r.slice(0,5).join(' ').toLowerCase().includes(term))
+ const counts=new Map()
+ for(const r of filtered)counts.set(r[1],(counts.get(r[1])||0)+1)
+ const domains=$('domains'),requests=$('requests')
+ domains.replaceChildren();requests.replaceChildren()
+ $('hostCount').textContent=counts.size
+ $('more').hidden=counts.size<=3
+ $('more').textContent=expanded?'收起':'展开全部'
+ const names=Array.from(counts.keys())
+ if(host&&counts.has(host)){names.splice(names.indexOf(host),1);names.unshift(host)}
+ for(const name of ['',...names.slice(0,small.matches&&!expanded?3:undefined)]){
+  const b=button('row domain'+(host===name?' selected':''),()=>{host=name;expanded=false;domains.scrollTop=0;requests.parentElement.scrollTop=0;render()})
+  b.setAttribute('aria-pressed',String(host===name))
+  b.append(icon(name?'globe':'list'),el('span','trunc expand',name||'全部域名'),el('span','count',name?counts.get(name):filtered.length))
+  domains.append(b)
+ }
+ const visible=filtered.filter(r=>!host||r[1]===host)
+ $('reqCount').textContent=visible.length
+ $('reset').hidden=!host&&!term
+ $('clearAll').disabled=clearing||!data.length
+ if(!visible.length)requests.append(empty(data.length?'没有匹配的记录':'正在等待新连接'))
+ if(!small.matches&&(!selected||!visible.includes(selected)))selected=visible[0]||null
+ for(const row of visible){
+  const r=unpack(row),b=button('row req'+(selected===row?' selected':''),()=>{
+   selected=row;tab=0;document.body.classList.add('detail')
+   requests.querySelector('.selected')?.classList.remove('selected');b.classList.add('selected')
+   details();$('panel').scrollTop=0
+   if(small.matches)$('back').focus({preventScroll:true})
+  })
+  const badge=el('span','badge trunc '+(r.method?'http':r.protocol==='UDP'?'other':''),r.method||r.protocol)
+  const label=el('span','expand'),meta=el('span','meta',stamp(r))
+  if(r.code)meta.append(el('b',Number(r.code)>=400?'bad':'ok',r.code))
+  label.append(el('b','trunc',r.name),meta)
+  b.append(badge,label,icon('next'));requests.append(b)
+ }
+ details()
+}
+function fields(title,items){
+ items=items.filter(([,v])=>v!==undefined&&v!==null&&v!=='')
+ if(!items.length)return
+ const list=el('dl')
+ for(const [key,value] of items){
+  const line=el('div');line.append(el('dt','',key),el('dd','',String(value)));list.append(line)
+ }
+ content.append(el('h3','',title),list)
+}
+function headers(lines){
+ return lines.filter(s=>s.includes(':')).map(s=>[s.slice(0,s.indexOf(':')),s.slice(s.indexOf(':')+1).trim()])
+}
+function note(s){content.append(el('div','note',s))}
+function details(){
+ content.replaceChildren()
+ $('copy').disabled=!selected
+ nav.hidden=!selected
+ $('target').textContent=selected?selected[1]:'请求详情'
+ $('brief').textContent=''
+ if(!selected){content.append(empty('选择一条请求查看详情'));return}
+ const r=unpack(selected),m=r.info
+ $('brief').textContent=stamp(r)
+ Array.from(nav.children).forEach((b,i)=>b.setAttribute('aria-selected',String(tab===i)))
+ const reason=r.port==='443'?'此记录只有连接信息。HTTPS 内容已加密，无法从端口和域名还原。':r.port==='APP'?'应用没有上报此项。':'此记录未包含可解析的 HTTP 信息。'
+ if(tab===0){
+  fields('连接信息',[['目标',r.name],['时间',r.time],['来源',r.port==='APP'?'应用上报':'代理连接'],['端口',r.port==='APP'?null:r.port],['传输协议',m.transport],['记录编号',m.id]])
+  fields('HTTP 信息',[['请求方法',r.method],['响应状态',r.code],['响应头耗时',r.duration],...headers(r.resFields).filter(([k])=>['content-type','content-length'].includes(k))])
+  if(!r.method&&!r.code)note(reason)
+ }else if(tab===1){
+  fields('请求信息',[['目标',r.name],['方法',r.method],['端口',r.port==='APP'?null:r.port]])
+  const items=headers(r.reqFields)
+  fields('请求头',items)
+  if(!items.length)note(r.method?'未记录可展示的请求头。':reason)
+ }else if(tab===2){
+  fields('响应信息',[['状态码',r.code],['响应头耗时',r.duration]])
+  fields('响应头',headers(r.resFields))
+  if(r.body)content.append(el('h3','','响应摘要'),el('pre','',r.body))
+  else note(r.code?'代理只记录允许的响应头，不保存响应正文。':reason)
+ }else{
+  fields('请求 Cookies',[['数量',m.cookies]])
+  fields('响应 Cookies',[['设置数量',m.setCookies],['Secure',m.secure],['HttpOnly',m.httpOnly],['SameSite',m.sameSite]])
+  if(m.cookies==null&&m.setCookies==null)note(r.port==='443'?reason:'此记录没有 Cookie 统计信息。')
+  note('仅统计数量和安全属性，不保存 Cookie 名称或值。')
+ }
+}
+function back(){document.body.classList.remove('detail');if(small.matches){selected=null;render()}}
+$('back').onclick=back
+document.addEventListener('keydown',e=>{if(e.key==='Escape')back()})
+small.addEventListener('change',()=>{document.body.classList.remove('detail');render()})
+$('more').onclick=()=>{expanded=!expanded;render()}
+$('reset').onclick=()=>{host='';$('q').value='';render()}
+$('q').oninput=()=>{host='';render()}
+function toast(msg){
+ clearTimeout(timer);$('toast').hidden=false;$('toast').textContent=msg
+ timer=setTimeout(()=>$('toast').hidden=true,2300)
+}
+$('copy').onclick=async()=>{
+ const text=[$('target').textContent,tabs[tab],content.innerText].join('\n')
+ try{await navigator.clipboard.writeText(text);toast('已复制当前页')}
+ catch{
+  const range=document.createRange();range.selectNodeContents(content)
+  const selection=getSelection();selection.removeAllRanges();selection.addRange(range)
+  toast(document.execCommand('copy')?'已复制详情':'已选中，请手动复制')
+ }
+}
+function state(label,off=false){$('live').textContent=label;$('live').classList.toggle('off',off)}
 async function refresh(){
- let version=generation
+ if(paused||clearing||document.hidden)return
+ const version=++revision
  try{
-  if(busy)return
   const res=await fetch(base+'/data',{cache:'no-store'})
   if(!res.ok)throw Error()
-  const next=await res.json()
-  if(version===generation&&(!next.length||!document.querySelector('details[open]'))){data=next;render()}
- }catch{if(version===generation)statusText.textContent='OFFLINE'}
- finally{setTimeout(refresh,1500)}
+  const text=await res.text()
+  if(version!==revision)return
+  const next=JSON.parse(text)
+  if(!Array.isArray(next))throw Error()
+  state('实时')
+  if(last===text)return
+  last=text
+  if(selected){
+   const id=selected[5]?.id
+   const match=next.find(r=>id?r[5]?.id===id:JSON.stringify(r)===JSON.stringify(selected))
+   if(!match){document.body.classList.remove('detail');tab=0}
+   selected=match||null
+  }
+  data=next
+  if(!data.length)host=''
+  render()
+ }catch{if(version===revision)state('连接中断',true)}
 }
-clearBtn.onclick=async()=>{
- if(busy||!confirm('清空所有设备的全部连接记录？包括搜索隐藏的记录。清空后无法恢复，新连接仍会显示。'))return
- busy=true;generation++;clearBtn.disabled=true;msg.textContent='正在清空…'
+$('pause').onclick=()=>{
+ paused=!paused;revision++
+ $('pause').replaceChildren(icon(paused?'play':'pause'))
+ $('pause').setAttribute('aria-label',paused?'继续刷新':'暂停刷新')
+ if(paused)state('暂停',true);else refresh()
+}
+$('clearAll').onclick=async()=>{
+ if(clearing||!confirm('清空所有连接记录？包含当前筛选之外的记录，清空后无法恢复。'))return
+ revision++;clearing=true;$('clearAll').disabled=true
  try{
   const res=await fetch(base+'/clear',{method:'POST',headers:{'X-Watch-Action':'clear'}})
   if(res.status!==204)throw Error()
-  data=[];q.value='';render();msg.textContent='记录已清空，正在接收新连接。'
- }catch{msg.textContent='未能确认清空结果，请刷新后重试。'}
- finally{busy=false;clearBtn.disabled=!data.length}
+  data=[];last='';selected=null;host='';$('q').value='';document.body.classList.remove('detail')
+  render();toast('已清空全部记录')
+ }catch{toast('清空失败，请稍后重试')}
+ finally{clearing=false;$('clearAll').disabled=!data.length}
 }
-refresh()
+async function poll(){await refresh();setTimeout(poll,1500)}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()})
+render();poll()
 </script>
+</html>

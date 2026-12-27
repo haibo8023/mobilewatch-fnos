@@ -16,7 +16,17 @@ import time
 import relay
 from debug_event import event
 
-rows = collections.deque(maxlen=300)
+class Records(collections.deque):
+    def appendleft(self, row):
+        while len(row) < 5:
+            row.append('')
+        if len(row) == 5:
+            row.append({})
+        row[5]['id'] = secrets.token_hex(6)
+        super().appendleft(row)
+
+
+rows = Records(maxlen=300)
 state = Path(os.environ['TRIM_PKGVAR'])
 config = state / 'settings.json'
 os.umask(0o077)
@@ -129,8 +139,11 @@ def run():
         for line in proc.stdout:
             line=re.sub(r'\x1b\[[0-9;]*m','',line)
             m=re.search(r'inbound (?:packet )?connection to ([a-zA-Z0-9_.:\[\]-]+):(\d+)',line)
-            if m and m.group(2)!='80':
-                rows.appendleft([time.strftime('%H:%M:%S'),*m.groups()])
+            if m:
+                udp = 'inbound packet connection to ' in line
+                if udp or m.group(2)!='80':
+                    rows.appendleft([time.strftime('%H:%M:%S'), *m.groups(), '', '',
+                                     {'transport': 'UDP' if udp else 'TCP'}])
             if not thread.is_alive():
                 raise RuntimeError('HTTP relay stopped')
         raise SystemExit(proc.wait())

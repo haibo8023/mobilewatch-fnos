@@ -2,6 +2,12 @@
 
 飞牛 x86-64 原生应用，用于查看自有设备的代理连接和自有服务主动上报的调试数据。
 
+## 浏览连接
+
+手机版上方列出最近访问的域名和目标 IP，点击“展开全部”可以查看所有目标。选择目标后，下方仅显示匹配的记录。点击任一记录可查看概览、请求、响应和 Cookies。桌面版支持三栏联动。可搜索、暂停界面刷新、复制当前详情或清空全部记录。暂停显示时服务仍在接收连接。
+
+新建的明文 HTTP 记录只统计首个请求中的 Cookie 数量及响应中 Set-Cookie 的总数和带有 Secure、HttpOnly、SameSite 属性的数量。不会保存 Cookie 名称或值。没有采集的内容不会显示为零。旧记录没有传输协议时标为“连接”。
+
 ## 安装
 
 在装有 fnpack 的 x86-64 飞牛上执行 `bash build.sh`。需要 Python 3.11 或更高版本、h11、curl、tar、sha256sum。构建脚本下载并校验 [sing-box 1.14.11](https://github.com/SagerNet/sing-box/releases/tag/v1.14.11) 的 Linux amd64 压缩包，也可用 SING_BOX_ARCHIVE 指定本地压缩包。第三方程序及许可见 [sing-box 源码](https://github.com/SagerNet/sing-box/tree/v1.14.11)。仓库不包含二进制程序。
