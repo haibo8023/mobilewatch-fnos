@@ -1,5 +1,5 @@
 appname = mobilewatch
-version = 1.4.1
+version = 1.4.2
 display_name = Mobile Watch
 desc = 手机 HTTP/HTTPS 请求抓包与完整报文检查，支持本地 CA、正文预览、下载和实时搜索。
 platform = x86

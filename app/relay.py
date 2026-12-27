@@ -26,6 +26,12 @@ security = None
 blocked_networks = []
 remote_tls = ssl.create_default_context()
 remote_tls.set_alpn_protocols(['http/1.1'])
+# OpenSSL 3 rejects pre-RFC5746 servers by default. This separate context
+# retains normal certificate and hostname verification and is used only for
+# explicitly configured legacy hosts.
+legacy_tls = ssl.create_default_context()
+legacy_tls.set_alpn_protocols(['http/1.1'])
+legacy_tls.options |= getattr(ssl, 'OP_LEGACY_SERVER_CONNECT', 0x4)
 
 
 def header_list(headers):
@@ -391,10 +397,25 @@ async def proxy_http(client_reader, client_writer, remote_reader, remote_writer,
                 response_body.close()
 
 
-def bypass(host):
+def domain_matches(host, patterns):
     host = host.lower().rstrip('.')
-    return any(host == item or host.endswith('.' + item)
-               for item in settings.get('httpsBypass', []) if isinstance(item, str))
+    for item in patterns:
+        if not isinstance(item, str):
+            continue
+        item = item.strip().lower().rstrip('.')
+        if item.startswith('*.'):
+            item = item[2:]
+        if item and (host == item or host.endswith('.' + item)):
+            return True
+    return False
+
+
+def bypass(host):
+    return domain_matches(host, settings.get('httpsBypass', []))
+
+
+def legacy_server(host):
+    return domain_matches(host, settings.get('legacyTlsDomains', []))
 
 
 def allowed_address(value):
@@ -432,9 +453,10 @@ async def client(reader, writer):
             addresses = await asyncio.get_running_loop().getaddrinfo(
                 host, port, type=socket.SOCK_STREAM)
             address = next(item[4][0] for item in addresses if allowed_address(item[4][0]))
+            upstream_tls = legacy_tls if inspect_tls and legacy_server(host) else remote_tls
             remote_reader, remote_writer = await asyncio.open_connection(
                 address, port,
-                ssl=remote_tls if inspect_tls else None,
+                ssl=upstream_tls if inspect_tls else None,
                 server_hostname=host if inspect_tls else None)
             # Prepare the leaf before the SOCKS reply. Otherwise the ClientHello can
             # arrive in StreamReader's buffer while the certificate is generated,

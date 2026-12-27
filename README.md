@@ -2,7 +2,7 @@
 
 在飞牛 NAS 上查看手机经过代理的 HTTP/HTTPS 请求。按域名筛选记录，检查完整 URL、请求头、响应头、Cookie、查询参数、耗时和正文，提供接近 Proxypin 的逐请求详情体验。
 
-**v1.4.1** · fnOS 原生应用 · x86-64 · Python 3.11+ · 浅色 / 深色模式
+**v1.4.2** · fnOS 原生应用 · x86-64 · Python 3.11+ · 浅色 / 深色模式
 
 [功能](#功能) · [安装](#安装) · [快速验证](#快速验证) · [连接手机与 HTTPS](#连接手机与-https) · [配置与端口](#配置与端口) · [限制与常见问题](#限制与常见问题)
 
@@ -136,6 +136,7 @@ curl --socks5-hostname 127.0.0.1:29884 \
 | `block` | 可选，追加到拒绝规则的 IP 网段数组，使用 CIDR 格式 |
 | `httpsDecrypt` | 是否解密新 HTTPS 连接，默认 `true`；也可在页面中切换 |
 | `httpsBypass` | 可选域名数组；精确域名及其子域名使用加密隧道，不做 MITM |
+| `legacyTlsDomains` | 可选域名数组；仅这些域名允许旧版 TLS 重协商，支持 `*.example.com` 通配写法，证书与主机名校验保持开启 |
 | `maxBodyBytes` | 每个请求或响应正文最多保存的字节数，默认 67108864 |
 
 `httpsBypass` 示例：
@@ -146,7 +147,7 @@ curl --socks5-hostname 127.0.0.1:29884 \
 }
 ```
 
-修改 `httpsBypass` 或 `maxBodyBytes` 后重启应用。`httpsDecrypt` 的页面开关会立即写入设置，对新连接生效。
+修改 `httpsBypass`、`legacyTlsDomains` 或 `maxBodyBytes` 后重启应用。`httpsDecrypt` 的页面开关会立即写入设置，对新连接生效。`legacyTlsDomains` 只用于确实报告 `UNSAFE_LEGACY_RENEGOTIATION_DISABLED` 的旧服务器，不要全局放宽 TLS 安全策略。
 
 | 入口 | 用途 | 访问范围 |
 | --- | --- | --- |
@@ -168,6 +169,7 @@ curl --socks5-hostname 127.0.0.1:29884 \
 | 现象或限制 | 说明 |
 | --- | --- |
 | HTTPS 握手失败 | 先确认手机已安装并“完全信任”当前 CA。证书固定、双向 TLS 或 Android 应用不信任用户 CA 时，可关闭解密或配置 `httpsBypass`。 |
+| UNSAFE_LEGACY_RENEGOTIATION_DISABLED | 目标服务器使用过时的 TLS 重协商。优先升级服务端；临时将对应域名加入 `legacyTlsDomains`，仅对该域名启用旧版兼容。 |
 | 只有域名和端口 | 该连接未启用解密、被 bypass，或没有形成可解析的 HTTP/1.1 请求。 |
 | HTTP/2 | 本地 TLS 两端 ALPN 只协商 HTTP/1.1，一般客户端会自动使用 HTTP/1.1。强制 h2-only 的客户端不支持。 |
 | HTTP/3 / QUIC | UDP 443 保持直连，不做解密，也不会出现 HTTP 正文。 |

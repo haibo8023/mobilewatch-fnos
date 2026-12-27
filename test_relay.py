@@ -217,6 +217,16 @@ class RelayTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn('100.64.0.0/10', rule['ip_cidr'])
         self.assertEqual(config['route']['rules'][0]['action'], 'sniff')
 
+    def test_legacy_tls_is_scoped_to_configured_domains(self):
+        self.assertTrue(relay.domain_matches('api.spdbccc.com.cn', ['*.spdbccc.com.cn']))
+        self.assertTrue(relay.domain_matches('spdbccc.com.cn', ['*.spdbccc.com.cn']))
+        self.assertFalse(relay.domain_matches('spdbccc.com.cn.evil.example', ['*.spdbccc.com.cn']))
+        self.assertFalse(relay.domain_matches('example.com', ['*.spdbccc.com.cn']))
+        self.assertEqual(relay.legacy_tls.verify_mode, relay.ssl.CERT_REQUIRED)
+        self.assertTrue(relay.legacy_tls.check_hostname)
+        self.assertTrue(relay.legacy_tls.options & getattr(relay.ssl, 'OP_LEGACY_SERVER_CONNECT', 0x4))
+        self.assertFalse(relay.remote_tls.options & getattr(relay.ssl, 'OP_LEGACY_SERVER_CONNECT', 0x4))
+
 
 if __name__ == '__main__':
     unittest.main()
