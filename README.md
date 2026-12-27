@@ -2,7 +2,7 @@
 
 在飞牛 NAS 上查看手机经过代理的 HTTP/HTTPS 请求。按域名筛选记录，检查完整 URL、请求头、响应头、Cookie、查询参数、耗时和正文，提供接近 Proxypin 的逐请求详情体验。
 
-**v1.4.0** · fnOS 原生应用 · x86-64 · Python 3.11+ · 浅色 / 深色模式
+**v1.4.1** · fnOS 原生应用 · x86-64 · Python 3.11+ · 浅色 / 深色模式
 
 [功能](#功能) · [安装](#安装) · [快速验证](#快速验证) · [连接手机与 HTTPS](#连接手机与-https) · [配置与端口](#配置与端口) · [限制与常见问题](#限制与常见问题)
 
@@ -19,6 +19,8 @@
 - **原始字节下载**：正文单独存储、按需加载，不塞进每 1.5 秒刷新一次的记录列表。下载内容是去除 HTTP chunk 分帧后的原始实体字节，仍保留 Content-Encoding。
 - **继续完整转发**：单条正文达到保存上限后只停止保存多余部分，手机与服务器之间的实际转发不被截断，界面会明确标记。
 - **域名与全文元数据搜索**：可搜索域名、完整 URL、方法、状态、请求头和响应头；正文按需加载，不参与每轮全局搜索。
+- **请求类型快捷筛选**：最近请求可按 XHR、HTML、图片、静态资源和其他类型筛选；综合 Content-Type、Sec-Fetch-Dest、X-Requested-With 和 URL 扩展名判断。
+- **复制完整 HTTP 报文**：在概览或请求/响应页复制标准起始行、有序头和完整文本正文。gzip/deflate 会先解压，并重新计算文本 Content-Length；二进制正文请下载原始字节。
 - **移动端与桌面端**：手机全屏详情、桌面三栏布局、暂停刷新、复制当前详情、清空记录和 APP 事件导出。
 - **HTTPS 开关**：在页面右上角「HTTPS」中下载 CA 或切换解密。切换对新连接生效，无需重启应用。
 
@@ -200,6 +202,7 @@ tail -n 50 /var/apps/mobilewatch/var/watch.log
 ```bash
 python3 -B test_event.py
 python3 -B -m unittest -v test_relay.py
+node test_ui.js
 ```
 
-测试覆盖同连接多请求、完整转发、保存上限、重复响应头、gzip 预览、CA 与叶证书。代理核心来自 [SagerNet/sing-box](https://github.com/SagerNet/sing-box/tree/v1.14.11)，HTTP/1.1 状态机使用 [h11](https://github.com/python-hyper/h11)，证书使用 [cryptography](https://cryptography.io/)。
+测试覆盖同连接多请求、完整转发、保存上限、重复响应头、gzip 预览、CA 与叶证书，以及请求类型筛选、标准 HTTP 报文和 gzip 复制。代理核心来自 [SagerNet/sing-box](https://github.com/SagerNet/sing-box/tree/v1.14.11)，HTTP/1.1 状态机使用 [h11](https://github.com/python-hyper/h11)，证书使用 [cryptography](https://cryptography.io/)。

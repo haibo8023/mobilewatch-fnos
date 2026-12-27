@@ -14,6 +14,7 @@ main{display:grid;grid-template-columns:minmax(210px,23%) minmax(320px,35%) 1fr;
 aside{background:var(--bg);border-right:none}.line{padding:14px 16px;background:var(--paper);gap:8px}.line b{display:block;font-size:15px;overflow-wrap:anywhere}.urltitle{font:12px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;color:var(--sub);overflow-wrap:anywhere;user-select:text}.tabbar{gap:0;background:var(--paper);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:2}.tabbar button{flex:1;height:47px;font-weight:500;color:var(--sub);position:relative}.tabbar button[aria-selected=true]{color:var(--blue);font-weight:650}.tabbar button[aria-selected=true]:after{content:'';height:3px;background:var(--blue);width:36px;border-radius:5px;position:absolute;bottom:0;left:50%;transform:translateX(-50%)}
 #content{padding:0 16px 40px}h3{font-size:13px;color:var(--sub);margin:20px 4px 8px;font-weight:600}dl,pre,.note,.bodybox{margin:0;background:var(--paper);border:1px solid var(--line);border-radius:12px;overflow:hidden}dl div{display:grid;grid-template-columns:minmax(105px,30%) 1fr;padding:12px 14px;gap:10px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}dl div:last-child{border:0}dt{color:var(--sub);overflow-wrap:anywhere}dd{margin:0;white-space:pre-wrap;user-select:text;overflow-wrap:anywhere}pre{padding:16px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65;font:13px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace;max-height:70dvh;overflow:auto;user-select:text}.note{padding:14px 16px;margin-top:12px;color:var(--sub);font-size:13px}.empty{color:var(--sub);text-align:center;padding:48px 12px}.empty svg{display:block;margin:0 auto 14px;width:34px;height:34px;color:var(--blue)}
 .bodybar{padding:10px 12px;background:var(--paper);border:1px solid var(--line);border-bottom:0;border-radius:12px 12px 0 0;gap:6px;flex-wrap:wrap}.bodybar select{height:32px;padding:0 8px;background:var(--bg);border-radius:7px;max-width:145px}.bodybar .link{padding:5px 8px}.bodybox{border-radius:0 0 12px 12px}.bodybox pre{border:0;border-radius:0;max-height:none}.bodybox img{display:block;max-width:100%;max-height:65dvh;margin:auto;padding:12px;object-fit:contain}.hex{white-space:pre;overflow:auto}.sizehint{margin-left:auto;color:var(--sub);font-size:12px}.cookie-name{font-weight:650;color:var(--blue)}
+.filterbar{display:flex;gap:5px;padding:8px 12px;border-bottom:1px solid var(--line);overflow-x:auto;background:var(--paper);position:sticky;top:50px;z-index:1;scrollbar-width:none}.filterbar button{padding:5px 10px;border-radius:7px;color:var(--sub);font-size:12px;white-space:nowrap}.filterbar button[aria-pressed=true]{background:var(--wash);color:var(--blue);font-weight:650}.copy-actions{display:flex;gap:8px;margin-top:14px}.copy-http{flex:1;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--blue);font-weight:600}.copy-http:hover{background:var(--wash)}
 #toast{position:fixed;bottom:32px;left:50%;transform:translateX(-50%);background:#182742;color:#fff;padding:10px 20px;border-radius:12px;z-index:8;width:max-content;max-width:90%}#back,#more,[hidden]{display:none!important}#export,#httpsSetup{padding:7px 10px;color:var(--blue);background:var(--wash);border-radius:8px;font-size:13px;white-space:nowrap}#httpsSetup{display:flex;align-items:center;gap:5px}#httpsSetup svg{width:16px}#save{display:block;width:100%;margin:18px 0;padding:12px;background:var(--wash);color:var(--blue);font-weight:600;border-radius:10px}
 dialog{color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:0;width:min(560px,calc(100% - 28px));max-height:85dvh;box-shadow:0 24px 80px #0004}dialog::backdrop{background:#07112788}.dialog-head{padding:18px 20px;border-bottom:1px solid var(--line);display:flex;align-items:center}.dialog-head b{font-size:18px}.dialog-body{padding:6px 20px 22px;line-height:1.75}.dialog-body ol{padding-left:22px}.switchline{display:flex;align-items:center;gap:12px;padding:16px 0}.switchline input{appearance:none;width:44px;height:25px;background:var(--line);border-radius:20px;position:relative;flex:none;cursor:pointer}.switchline input:before{content:'';position:absolute;width:19px;height:19px;left:3px;top:3px;background:white;border-radius:50%;transition:.15s}.switchline input:checked{background:var(--blue)}.switchline input:checked:before{transform:translateX(19px)}.download-ca{display:inline-block;padding:9px 15px;border-radius:9px;background:var(--blue);color:white;text-decoration:none;font-weight:600}.warning{color:var(--amber)}
 @media(max-width:1100px){#httpsSetup span{display:none}.search{margin-left:2%}}
@@ -28,7 +29,7 @@ dialog{color:var(--ink);background:var(--paper);border:1px solid var(--line);bor
 </header>
 <main>
 <section><div class="bar">域名列表<span class="count" id="hostCount"></span><button class="link right" id="more">展开全部</button></div><div id="domains"></div></section>
-<section><div class="bar">最近请求<span class="count" id="reqCount"></span><button class="link right" id="reset" hidden>重置</button><button id="export" hidden>导出 APP</button></div><div id="requests"></div></section>
+<section><div class="bar">最近请求<span class="count" id="reqCount"></span><button class="link right" id="reset" hidden>重置</button><button id="export" hidden>导出 APP</button></div><div class="filterbar" id="filters" role="group" aria-label="按请求类型筛选"></div><div id="requests"></div></section>
 <aside id="panel"><div class="line"><button class="icon" id="back" aria-label="返回列表"></button><div class="expand"><b id="target">请求详情</b><div class="urltitle" id="urltitle"></div><div class="meta" id="brief"></div></div><button class="icon" id="copy" aria-label="复制当前页" title="复制当前页"></button></div><nav class="tabbar" role="tablist"></nav><div id="content"></div></aside>
 </main>
 <div id="toast" role="status" hidden></div>
@@ -51,8 +52,10 @@ function el(tag,cls='',text=''){const node=document.createElement(tag);node.clas
 function button(cls,fn){const b=el('button',cls);b.onclick=fn;return b}
 function empty(text){const e=el('div','empty',text);e.prepend(icon('stack'));return e}
 for(const [id,key] of Object.entries({copy:'copy',back:'back',pause:'pause',clearAll:'clear'}))$(id).append(icon(key))
-let data=[],host='',expanded=false,selected=null,tab=0,paused=false,clearing=false,revision=0,last='',timer,bodyToken=0,renderedSelection='',imageUrl=''
+let data=[],host='',kind='all',expanded=false,selected=null,tab=0,paused=false,clearing=false,revision=0,last='',timer,bodyToken=0,renderedSelection='',imageUrl=''
 const tabs=['概览','请求','响应','Cookies'],nav=document.querySelector('nav'),content=$('content'),bodyCache=new Map()
+const kinds=[['all','全部'],['xhr','XHR'],['html','HTML'],['image','图片'],['static','静态'],['other','其他']]
+for(const [value,label] of kinds){const b=button('',()=>{kind=value;render()});b.textContent=label;b.dataset.kind=value;b.setAttribute('aria-pressed',String(kind===value));$('filters').append(b)}
 tabs.forEach((title,i)=>{const b=button('',()=>{tab=i;details(true);$('panel').scrollTop=0});b.setAttribute('role','tab');b.textContent=title;nav.append(b)})
 function headerPairs(lines){return lines.filter(s=>s.includes(':')).map(s=>[s.slice(0,s.indexOf(':')),s.slice(s.indexOf(':')+1).trim()])}
 function unpack(row){
@@ -67,17 +70,29 @@ function unpack(row){
 function bytes(value){if(value==null)return '';if(value<1024)return value+' B';if(value<1048576)return (value/1024).toFixed(1)+' KB';return (value/1048576).toFixed(1)+' MB'}
 function stamp(r){return [r.time,r.info.transport,r.port==='APP'?'应用上报':r.info.protocol||('端口 '+r.port),r.duration].filter(Boolean).join(' · ')}
 function displayPath(r){if(r.info.url){try{const u=new URL(r.info.url);return u.pathname+u.search}catch{return r.info.url}}return r.info.route||''}
+function headerValue(headers,name){return headers.find(([key])=>key.toLowerCase()===name)?.[1]||''}
+function requestKind(r){
+ if(r.port==='APP')return'xhr'
+ const m=r.info,type=(m.responseBodyMeta?.contentType||headerValue(r.responseHeaders,'content-type')).split(';')[0].trim().toLowerCase(),dest=headerValue(r.requestHeaders,'sec-fetch-dest').toLowerCase(),xrw=headerValue(r.requestHeaders,'x-requested-with').toLowerCase(),path=(m.url||'').split('?')[0].toLowerCase()
+ if(dest==='empty'||xrw==='xmlhttprequest')return'xhr'
+ if(type==='text/html'||type==='application/xhtml+xml'||['document','iframe','frame'].includes(dest)||/\.html?$/.test(path))return'html'
+ if(/(?:json|xml|graphql|x-ndjson|event-stream|protobuf)/.test(type))return'xhr'
+ if(type.startsWith('image/')||dest==='image'||/\.(?:png|jpe?g|gif|webp|avif|svg|ico|bmp)$/.test(path))return'image'
+ if(/^(?:text\/css|font\/|audio\/|video\/)/.test(type)||/javascript|wasm/.test(type)||['style','script','font','audio','video','track','worker','sharedworker','serviceworker','manifest'].includes(dest)||/\.(?:css|m?js|map|woff2?|ttf|otf|eot|mp[34]|webm|wav|ogg|wasm)$/.test(path))return'static'
+ return'other'
+}
 function fields(title,items){items=items.filter(([,v])=>v!==undefined&&v!==null&&v!=='');if(!items.length)return;const list=el('dl');for(const [key,value] of items){const line=el('div');line.append(el('dt','',key),el('dd','',String(value)));list.append(line)}content.append(el('h3','',title),list)}
 function note(s,target=content){target.append(el('div','note',s))}
 function exportEvents(rows){const events=[];for(const row of rows.filter(row=>row[2]==='APP')){try{const r=unpack(row),m=r.info,stats=Object.fromEntries(['cookies','setCookies','secure','httpOnly','sameSite'].filter(k=>m[k]!=null).map(k=>[k,m[k]]));let responseBody;try{responseBody=r.body?JSON.parse(r.body):undefined}catch{responseBody=r.body}events.push({time:r.time,service:r.name,method:r.method,status:Number(r.code),durationMs:m.durationMs,url:m.url,query:m.query,requestHeaders:Object.fromEntries(headerPairs(r.oldReqFields)),responseHeaders:Object.fromEntries(headerPairs(r.oldResFields)),requestBody:m.requestBody,responseBody,cookieStats:stats})}catch{/* Keep exporting other valid records. */}}if(!events.length)return;const blob=new Blob([JSON.stringify(events,null,2)],{type:'application/json'}),link=el('a');link.download='mobilewatch-'+Date.now()+'.json';link.href=URL.createObjectURL(blob);document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),30000)}
 function render(){
- const term=$('q').value.trim().toLowerCase(),filtered=data.filter(r=>!term||(r.slice(0,5).join(' ')+' '+JSON.stringify(r[5]||{})).toLowerCase().includes(term)),counts=new Map()
+ const term=$('q').value.trim().toLowerCase(),filtered=data.filter(r=>(kind==='all'||requestKind(unpack(r))===kind)&&(!term||(r.slice(0,5).join(' ')+' '+JSON.stringify(r[5]||{})).toLowerCase().includes(term))),counts=new Map()
+ for(const b of $('filters').children)b.setAttribute('aria-pressed',String(b.dataset.kind===kind))
  for(const r of filtered)counts.set(r[1],(counts.get(r[1])||0)+1)
  const domains=$('domains'),requests=$('requests');domains.replaceChildren();requests.replaceChildren();$('hostCount').textContent=counts.size;$('more').hidden=counts.size<=3;$('more').textContent=expanded?'收起':'展开全部'
  const names=Array.from(counts.keys());if(host&&counts.has(host)){names.splice(names.indexOf(host),1);names.unshift(host)}
  for(const name of ['',...names.slice(0,small.matches&&!expanded?3:undefined)]){const b=button('row domain'+(host===name?' selected':''),()=>{host=name;expanded=false;render()});b.setAttribute('aria-pressed',String(host===name));b.append(icon(name?'globe':'list'),el('span','trunc expand',name||'全部域名'),el('span','count',name?counts.get(name):filtered.length));domains.append(b)}
  const visible=filtered.filter(r=>!host||r[1]===host);$('reqCount').textContent=visible.length
- const apps=visible.filter(r=>r[2]==='APP');$('export').hidden=!apps.length;$('export').textContent='导出 APP · '+apps.length;$('export').onclick=()=>exportEvents(apps);$('reset').hidden=!host&&!term;$('clearAll').disabled=clearing||!data.length
+ const apps=visible.filter(r=>r[2]==='APP');$('export').hidden=!apps.length;$('export').textContent='导出 APP · '+apps.length;$('export').onclick=()=>exportEvents(apps);$('reset').hidden=!host&&!term&&kind==='all';$('clearAll').disabled=clearing||!data.length
  if(!visible.length)requests.append(empty(data.length?'没有匹配的记录':'正在等待新连接'))
  if(!small.matches&&(!selected||!visible.includes(selected)))selected=visible[0]||null
  for(const row of visible){const r=unpack(row),b=button('row req'+(selected===row?' selected':''),()=>{selected=row;tab=0;document.body.classList.add('detail');requests.querySelector('.selected')?.classList.remove('selected');b.classList.add('selected');details(true);$('panel').scrollTop=0;if(small.matches)$('back').focus({preventScroll:true})})
@@ -109,7 +124,64 @@ async function loadBody(r,side){
  const token=bodyToken,promise=fetch(base+'/body?id='+encodeURIComponent(id)+'&side='+side,{cache:'no-store'}).then(async res=>{if(!res.ok)throw Error('正文读取失败');return {buffer:await res.arrayBuffer(),decoded:res.headers.get('X-Watch-Decoded')==='1'}}).catch(error=>({error}))
  bodyCache.set(key,promise);const value=await promise;if(value.error)bodyCache.delete(key);if(token!==bodyToken&&selected?.[5]?.id!==id)return value;return value
 }
-function decodeText(buffer,contentType){let charset='utf-8';const match=/charset\s*=\s*["']?([\w-]+)/i.exec(contentType||'');if(match)charset=match[1];return new TextDecoder(charset).decode(buffer)}
+function decodeText(buffer,contentType,fatal=false){let charset='utf-8';const match=/charset\s*=\s*["']?([\w-]+)/i.exec(contentType||'');if(match)charset=match[1];return new TextDecoder(charset,{fatal}).decode(buffer)}
+async function decodedBody(buffer,encoding){
+ encoding=(encoding||'identity').toLowerCase().trim()
+ if(encoding===''||encoding==='identity')return buffer
+ if(!['gzip','deflate'].includes(encoding))throw Error('暂不支持 '+encoding+' 压缩报文的文本复制，请下载原始正文')
+ if(typeof DecompressionStream==='undefined')throw Error('当前浏览器不支持解压复制，请下载原始正文')
+ const formats=encoding==='gzip'?['gzip']:['deflate','deflate-raw']
+ let failure
+ for(const format of formats){try{const stream=new Blob([buffer]).stream().pipeThrough(new DecompressionStream(format));return await new Response(stream).arrayBuffer()}catch(error){failure=error}}
+ throw Error('压缩正文解压失败：'+(failure?.message||'格式不完整'))
+}
+async function bodyForCopy(r,side){
+ if(r.port==='APP'){
+  const value=side==='request'?r.info.requestBody:r.body
+  if(value==null||value==='')return{text:'',hasBody:false}
+  return{text:typeof value==='string'?value:JSON.stringify(value,null,2),hasBody:true}
+ }
+ if(side==='response'&&!r.code)throw Error('响应尚未完成，暂时无法复制完整报文')
+ const meta=r.info[side+'BodyMeta']
+ if(!meta)throw Error('这条记录没有完整正文信息')
+ if(!meta.size)return{text:'',hasBody:false}
+ if(meta.truncated)throw Error('正文未完整保存，无法复制完整报文；可调大 maxBodyBytes 后重试')
+ if(!meta.available)throw Error('正文文件不可用，无法复制完整报文')
+ const type=(meta.contentType||headerValue(side==='request'?r.requestHeaders:r.responseHeaders,'content-type')).toLowerCase(),textual=!type||type.startsWith('text/')||/(?:json|xml|javascript|ecmascript|x-www-form-urlencoded|graphql|x-ndjson|event-stream)/.test(type)
+ if(!textual)throw Error('二进制正文无法作为标准 HTTP 文本复制，请使用“下载原始字节”')
+ const response=await fetch(base+'/body?id='+encodeURIComponent(r.info.id)+'&side='+side+'&download=1',{cache:'no-store'})
+ if(!response.ok)throw Error('正文读取失败（HTTP '+response.status+'）')
+ let buffer=await response.arrayBuffer()
+ buffer=await decodedBody(buffer,meta.contentEncoding||headerValue(side==='request'?r.requestHeaders:r.responseHeaders,'content-encoding'))
+ let text
+ try{text=decodeText(buffer,meta.contentType,true)}catch{throw Error('正文不是可识别的文本编码，请下载原始字节')}
+ if(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(text.slice(0,8192)))throw Error('正文包含二进制数据，请下载原始字节')
+ return{text,hasBody:true}
+}
+function httpMessage(r,side,body){
+ const m=r.info,version=m.httpVersion||'1.1',headers=(side==='request'?r.requestHeaders:r.responseHeaders).filter(([key])=>!body.hasBody||!['content-length','content-encoding','transfer-encoding'].includes(key.toLowerCase()))
+ if(body.hasBody)headers.push(['Content-Length',String(new TextEncoder().encode(body.text).length)])
+ let start
+ if(side==='request'){
+  let target=m.target
+  if(!target){try{const url=new URL(m.url);target=url.pathname+url.search}catch{target=m.url||'/'}}
+  start=(r.method||'GET')+' '+target+' HTTP/'+version
+ }else{
+  const reasons={200:'OK',201:'Created',202:'Accepted',204:'No Content',301:'Moved Permanently',302:'Found',304:'Not Modified',400:'Bad Request',401:'Unauthorized',403:'Forbidden',404:'Not Found',413:'Payload Too Large',500:'Internal Server Error',502:'Bad Gateway',503:'Service Unavailable'}
+  if(!r.code)throw Error('这条记录没有响应状态')
+  start='HTTP/'+version+' '+r.code+' '+(m.reason||reasons[r.code]||'')
+ }
+ return start.trimEnd()+'\r\n'+headers.map(([key,value])=>key+': '+value).join('\r\n')+'\r\n\r\n'+body.text
+}
+function copyExchange(r,side,button){
+ button.disabled=true;toast('正在读取完整报文…')
+ return bodyForCopy(r,side).then(body=>httpMessage(r,side,body)).then(text=>writeClipboard(text,'已复制完整 HTTP '+(side==='request'?'请求':'响应'))).catch(error=>toast(error.message||'复制失败')).finally(()=>button.disabled=false)
+}
+function copyButtons(r,sides){
+ const bar=el('div','copy-actions')
+ for(const side of sides){const b=button('copy-http',()=>copyExchange(r,side,b));b.textContent='复制完整 HTTP '+(side==='request'?'请求':'响应');bar.append(b)}
+ content.append(bar)
+}
 function hexText(buffer){const view=new Uint8Array(buffer),length=Math.min(view.length,262144),lines=[];for(let i=0;i<length;i+=16){const chunk=Array.from(view.slice(i,i+16)),hex=chunk.map(v=>v.toString(16).padStart(2,'0')).join(' ').padEnd(47,' '),ascii=chunk.map(v=>v>=32&&v<127?String.fromCharCode(v):'.').join('');lines.push(i.toString(16).padStart(8,'0')+'  '+hex+'  |'+ascii+'|')}if(length<view.length)lines.push('… Hex 预览仅显示前 256 KiB …');return lines.join('\n')}
 async function drawBody(r,side,box,mode){
  const token=bodyToken;box.replaceChildren(el('div','empty','正在读取正文…'));const meta=r.info[side+'BodyMeta'],cached=await loadBody(r,side);if(token!==bodyToken)return
@@ -132,16 +204,17 @@ function details(force=false){
  if(!selected){$('target').textContent='请求详情';$('urltitle').textContent='';$('brief').textContent='';content.append(empty('选择一条请求查看详情'));return}
  const r=unpack(selected),m=r.info;$('target').textContent=(r.method?r.method+' · ':'')+r.name;$('urltitle').textContent=m.url||m.route||'';$('brief').textContent=stamp(r);Array.from(nav.children).forEach((b,i)=>b.setAttribute('aria-selected',String(tab===i)))
  const reason=r.port==='443'?(m.httpsDecrypt===false?'HTTPS 解密当前未用于此连接，只能显示加密隧道信息。':'此连接没有可解析的 HTTP/1 请求。可能是非 HTTP 流量或握手失败。'):r.port==='APP'?'应用没有上报此项。':'此记录未包含可解析的 HTTP 信息。'
- if(tab===0){fields('请求概览',[['完整 URL',m.url],['目标',r.name],['时间',m.startedAt?new Date(m.startedAt*1000).toLocaleString():r.time],['来源',r.port==='APP'?'应用上报':'手机代理'],['协议',m.httpVersion?'HTTP/'+m.httpVersion:r.protocol],['端口',r.port==='APP'?null:r.port],['记录编号',m.id]]);fields('HTTP 信息',[['请求方法',r.method],['响应状态',r.code],['响应头耗时',m.headerMs!=null?m.headerMs+' ms':null],['完整响应耗时',r.duration],['请求正文',m.requestBodyMeta?bytes(m.requestBodyMeta.size):null],['响应正文',m.responseBodyMeta?bytes(m.responseBodyMeta.size):null]]);if(m.upgraded)note('此连接已升级为 WebSocket 等双向协议，后续帧以原始隧道转发。');if(m.error)note('连接错误：'+m.error);if(!r.method&&!r.code)note(reason)
- }else if(tab===1){fields('请求信息',[['完整 URL',m.url],['目标',r.name],['方法',r.method],['HTTP 版本',m.httpVersion]]);fields('查询参数',r.port==='APP'?Object.entries(m.query||{}):queryFields(m.url||''));fields('请求头（保留顺序和重复项）',r.requestHeaders);bodyView(r,'request');if(!r.method)note(reason)
- }else if(tab===2){fields('响应信息',[['状态码',r.code],['状态说明',m.reason],['响应头耗时',m.headerMs!=null?m.headerMs+' ms':null],['完整响应耗时',r.duration]]);fields('响应头（保留顺序和重复项）',r.responseHeaders);bodyView(r,'response');if(!r.code)note(reason)
+ if(tab===0){if(r.method&&r.code)copyButtons(r,['request','response']);fields('请求概览',[['完整 URL',m.url],['目标',r.name],['时间',m.startedAt?new Date(m.startedAt*1000).toLocaleString():r.time],['来源',r.port==='APP'?'应用上报':'手机代理'],['协议',m.httpVersion?'HTTP/'+m.httpVersion:r.protocol],['端口',r.port==='APP'?null:r.port],['记录编号',m.id]]);fields('HTTP 信息',[['请求方法',r.method],['响应状态',r.code],['响应头耗时',m.headerMs!=null?m.headerMs+' ms':null],['完整响应耗时',r.duration],['请求正文',m.requestBodyMeta?bytes(m.requestBodyMeta.size):null],['响应正文',m.responseBodyMeta?bytes(m.responseBodyMeta.size):null]]);if(m.upgraded)note('此连接已升级为 WebSocket 等双向协议，后续帧以原始隧道转发。');if(m.error)note('连接错误：'+m.error);if(!r.method&&!r.code)note(reason)
+ }else if(tab===1){if(r.method)copyButtons(r,['request']);fields('请求信息',[['完整 URL',m.url],['目标',r.name],['方法',r.method],['HTTP 版本',m.httpVersion]]);fields('查询参数',r.port==='APP'?Object.entries(m.query||{}):queryFields(m.url||''));fields('请求头（保留顺序和重复项）',r.requestHeaders);bodyView(r,'request');if(!r.method)note(reason)
+ }else if(tab===2){if(r.code)copyButtons(r,['response']);fields('响应信息',[['状态码',r.code],['状态说明',m.reason],['响应头耗时',m.headerMs!=null?m.headerMs+' ms':null],['完整响应耗时',r.duration]]);fields('响应头（保留顺序和重复项）',r.responseHeaders);bodyView(r,'response');if(!r.code)note(reason)
  }else cookieDetails(r)
  if(r.port==='APP'){const save=button('',()=>exportEvents([selected]));save.id='save';save.textContent='导出本条 JSON';content.append(save)}
 }
 function back(){document.body.classList.remove('detail');if(small.matches){selected=null;renderedSelection='';render()}}$('back').onclick=back;document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('httpsDialog').open)back()});small.addEventListener('change',()=>{document.body.classList.remove('detail');render()})
-$('more').onclick=()=>{expanded=!expanded;render()};$('reset').onclick=()=>{host='';$('q').value='';render()};$('q').oninput=()=>{host='';render()}
+$('more').onclick=()=>{expanded=!expanded;render()};$('reset').onclick=()=>{host='';kind='all';$('q').value='';render()};$('q').oninput=()=>{host='';render()}
 function toast(msg){clearTimeout(timer);$('toast').hidden=false;$('toast').textContent=msg;timer=setTimeout(()=>$('toast').hidden=true,2600)}
 $('copy').onclick=async()=>{const text=[$('target').textContent,$('urltitle').textContent,tabs[tab],content.innerText.replace(/导出本条 JSON\s*$/,'').trim()].join('\n');try{await navigator.clipboard.writeText(text);toast('已复制当前页')}catch{const area=el('textarea');area.value=text;area.style.cssText='position:fixed;left:-9999px;top:0';document.body.append(area);area.select();const copied=document.execCommand('copy');area.remove();toast(copied?'已复制详情':'复制失败，请手动选择详情')}}
+async function writeClipboard(text,label){try{await navigator.clipboard.writeText(text);toast(label)}catch{const area=el('textarea');area.value=text;area.style.cssText='position:fixed;left:-9999px;top:0';document.body.append(area);area.select();const copied=document.execCommand('copy');area.remove();toast(copied?label:'复制失败，请手动选择内容')}}
 function state(label,off=false){$('live').textContent=label;$('live').classList.toggle('off',off)}
 async function refresh(){if(paused||clearing||document.hidden)return;const version=++revision;try{const res=await fetch(base+'/data',{cache:'no-store'});if(!res.ok)throw Error();const text=await res.text();if(version!==revision)return;const next=JSON.parse(text);if(!Array.isArray(next))throw Error();state('实时');if(last===text)return;last=text;if(selected){const id=selected[5]?.id,match=next.find(r=>id?r[5]?.id===id:JSON.stringify(r)===JSON.stringify(selected));if(!match){document.body.classList.remove('detail');tab=0}selected=match||null}data=next;if(!data.length)host='';render()}catch{if(version===revision)state('连接中断',true)}}
 $('pause').onclick=()=>{paused=!paused;revision++;$('pause').replaceChildren(icon(paused?'play':'pause'));$('pause').setAttribute('aria-label',paused?'继续刷新':'暂停刷新');if(paused)state('暂停',true);else refresh()}
