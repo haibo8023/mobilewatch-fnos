@@ -227,6 +227,17 @@ class RelayTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(relay.legacy_tls.options & getattr(relay.ssl, 'OP_LEGACY_SERVER_CONNECT', 0x4))
         self.assertFalse(relay.remote_tls.options & getattr(relay.ssl, 'OP_LEGACY_SERVER_CONNECT', 0x4))
 
+    def test_domain_settings_normalization(self):
+        self.assertEqual(relay.normalize_domains([
+            ' Example.COM. ', 'example.com', '*.spdbccc.com.cn', 'xn--fiq228c.example',
+        ]), ['example.com', '*.spdbccc.com.cn', 'xn--fiq228c.example'])
+        for invalid in ('', '*', 'bad..example', '*.bad..example', 'a_b.example',
+                        'example.com/path', '-bad.example', 'bad-.example'):
+            with self.assertRaises(ValueError, msg=invalid):
+                relay.normalize_domains([invalid])
+        with self.assertRaises(ValueError):
+            relay.normalize_domains('example.com')
+
 
 if __name__ == '__main__':
     unittest.main()

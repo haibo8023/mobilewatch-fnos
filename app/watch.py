@@ -137,15 +137,25 @@ class Page(http.server.BaseHTTPRequestHandler):
         elif path == '/settings' and action == 'settings' and isinstance(self.server, Gateway):
             try:
                 size = int(self.headers.get('Content-Length', '0'))
-                if not 0 < size <= 1024:
+                if not 0 < size <= 16384:
                     return self.send_error(413)
                 value = json.loads(self.rfile.read(size))
-                if not isinstance(value.get('httpsDecrypt'), bool):
+                updates = {}
+                if 'httpsDecrypt' in value:
+                    if not isinstance(value['httpsDecrypt'], bool):
+                        return self.send_error(400)
+                    updates['httpsDecrypt'] = value['httpsDecrypt']
+                for field in ('httpsBypass', 'legacyTlsDomains'):
+                    if field in value:
+                        updates[field] = relay.normalize_domains(value[field])
+                if not updates:
                     return self.send_error(400)
-                settings['httpsDecrypt'] = value['httpsDecrypt']
+                candidate = dict(settings)
+                candidate.update(updates)
                 temporary = config.with_suffix('.tmp')
-                temporary.write_text(json.dumps(settings, indent=2))
+                temporary.write_text(json.dumps(candidate, indent=2))
                 temporary.replace(config)
+                settings.update(updates)
             except (KeyError, TypeError, ValueError, AttributeError, OSError):
                 return self.send_error(400)
         elif self.path == '/event' and action == 'event' and not isinstance(self.server, Gateway):
@@ -173,6 +183,8 @@ class Page(http.server.BaseHTTPRequestHandler):
         elif path == '/settings':
             self.send_json({
                 'httpsDecrypt': settings.get('httpsDecrypt', True),
+                'httpsBypass': settings.get('httpsBypass', []),
+                'legacyTlsDomains': settings.get('legacyTlsDomains', []),
                 'maxBodyBytes': settings.get('maxBodyBytes'),
                 'caAvailable': (state / 'ca' / 'mobilewatch-ca.cer').is_file(),
             })

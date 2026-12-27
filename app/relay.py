@@ -410,6 +410,32 @@ def domain_matches(host, patterns):
     return False
 
 
+def normalize_domains(values):
+    if not isinstance(values, list) or len(values) > 100:
+        raise ValueError('Expected at most 100 domain patterns')
+    result = []
+    for item in values:
+        if not isinstance(item, str):
+            raise ValueError('Domain pattern must be a string')
+        item = item.strip().lower().rstrip('.')
+        wildcard = item.startswith('*.')
+        if wildcard:
+            item = item[2:]
+        if not item or '*' in item or len(item) > 253:
+            raise ValueError('Invalid domain pattern')
+        item = item.encode('idna').decode('ascii')
+        labels = item.split('.')
+        if any(not label or len(label) > 63 or not label[0].isalnum()
+               or not label[-1].isalnum()
+               or any(not (char.isalnum() or char == '-') for char in label)
+               for label in labels):
+            raise ValueError('Invalid domain pattern: ' + item)
+        item = ('*.' if wildcard else '') + item
+        if item not in result:
+            result.append(item)
+    return result
+
+
 def bypass(host):
     return domain_matches(host, settings.get('httpsBypass', []))
 

@@ -8,13 +8,20 @@ function declaration(name, isAsync = false) {
   const prefix = (isAsync ? 'async function ' : 'function ') + name + '('
   const start = script.indexOf(prefix)
   assert(start >= 0, `missing ${prefix}`)
-  const end = script.indexOf('\nfunction ', start + prefix.length)
+  const endings = [script.indexOf('\nfunction ', start + prefix.length), script.indexOf('\nasync function ', start + prefix.length)].filter(index => index >= 0)
+  const end = endings.length ? Math.min(...endings) : -1
   return script.slice(start, end < 0 ? undefined : end)
 }
 eval(declaration('headerValue'))
 eval(declaration('requestKind'))
 eval(declaration('httpMessage'))
 eval(declaration('decodedBody', true))
+eval(declaration('domainInput'))
+const settingElements = {
+  bypass: { value: 'example.com\n*.example.org, test.com，example.com' },
+}
+global.$ = id => settingElements[id]
+assert.deepEqual(domainInput('bypass'), ['example.com', '*.example.org', 'test.com', 'example.com'])
 
 function record(type = '', dest = '', url = 'https://api.example.com/v1/items') {
   return {
