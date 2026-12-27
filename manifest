@@ -1,0 +1,12 @@
+appname = mobilewatch
+version = 1.1.0
+display_name = Mobile Watch
+desc = 连接监控与自有应用 HTTP 调试，支持实时搜索与清空。仅供受信任的局域网使用。
+platform = x86
+source = thirdparty
+maintainer = Mobile Watch
+distributor = Mobile Watch
+desktop_uidir = ui
+desktop_applaunchname = mobilewatch.Application
+service_port = 28889
+ctl_stop = true

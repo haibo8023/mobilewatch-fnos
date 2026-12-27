@@ -1,0 +1,12 @@
+{
+  "log":{"level":"info","timestamp":false},
+  "dns":{"servers":[{"type":"udp","tag":"dns","server":"223.5.5.5"}]},
+  "inbounds":[{"type":"shadowsocks","listen":"::","listen_port":28888,"method":"aes-256-gcm"}],
+  "route":{"default_domain_resolver":"dns","rules":[
+    {"action":"resolve"},
+    {"ip_is_private":true,"action":"reject"},
+    {"ip_cidr":["100.64.0.0/10","224.0.0.0/4","ff00::/8"],"action":"reject"},
+    {"network":"tcp","port":80,"outbound":"web"}
+  ]},
+  "outbounds":[{"type":"direct","tag":"direct"},{"type":"socks","tag":"web","server":"127.0.0.1","server_port":29884}]
+}

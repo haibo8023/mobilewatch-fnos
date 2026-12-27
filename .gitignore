@@ -1,0 +1,12 @@
+*.fpk
+*.tgz
+*.log
+__pycache__/
+settings.json
+config.json
+webkey
+app/sing-box
+*.key
+*.env
+.DS_Store
+out/

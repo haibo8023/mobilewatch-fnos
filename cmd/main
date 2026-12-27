@@ -1,0 +1,25 @@
+#!/bin/bash
+set -eu
+umask 077
+cd "$TRIM_APPDEST"
+pidfile="$TRIM_PKGVAR/watch.pid"
+running() {
+  [ -s "$pidfile" ] && read -r pid < "$pidfile" && [[ "$pid" =~ ^[0-9]+$ ]] && kill -0 "$pid" 2>/dev/null && grep -aq 'watch.py' "/proc/$pid/cmdline"
+}
+case "$1" in
+ start)
+  if running; then exit 0; fi
+  nohup /usr/bin/python3 -B watch.py >"$TRIM_PKGVAR/watch.log" 2>&1 </dev/null &
+  echo "$!" >"$pidfile"
+  sleep 2
+  running || exit 1 ;;
+ stop)
+  if running; then
+   kill -TERM "$pid"
+   for n in {1..30}; do running || break; sleep .2; done
+   if running; then exit 1; fi
+  fi
+  rm -f "$pidfile" ;;
+ status) running || exit 3 ;;
+ *) exit 1 ;;
+esac
