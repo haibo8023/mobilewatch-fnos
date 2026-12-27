@@ -1,53 +1,44 @@
 # Mobile Watch for fnOS
 
-在飞牛 NAS 上查看手机和自有服务的网络活动。按域名筛选最近连接，点开一条记录查看请求方法、响应状态和耗时。手机上可以逐条查看，桌面上可以在同一屏对比不同目标。
+在飞牛 NAS 上查看手机经过代理的 HTTP/HTTPS 请求。按域名筛选记录，检查完整 URL、请求头、响应头、Cookie、查询参数、耗时和正文，提供接近 Proxypin 的逐请求详情体验。
 
-**v1.3.0** · fnOS 原生应用 · x86-64 · Python 3.11+ · 浅色 / 深色模式
+**v1.4.0** · fnOS 原生应用 · x86-64 · Python 3.11+ · 浅色 / 深色模式
 
-[界面预览](#界面预览) · [安装](#安装) · [快速验证](#快速验证) · [连接手机](#连接手机) · [配置与端口](#配置与端口) · [常见问题](#常见问题)
+[功能](#功能) · [安装](#安装) · [快速验证](#快速验证) · [连接手机与 HTTPS](#连接手机与-https) · [配置与端口](#配置与端口) · [限制与常见问题](#限制与常见问题)
 
-![桌面版三栏布局，左侧选择域名，中间查看最近请求，右侧查看 HTTP 状态和响应头](docs/images/desktop.png)
+![Mobile Watch 桌面版三栏布局](docs/images/desktop.png)
 
-> 截图由当前版本界面配合模拟数据生成。Mobile Watch 只显示经过本应用代理的连接，以及自有服务主动上报的事件。无需在手机上安装根证书，也不会解密 HTTPS。
+> 完整抓包会记录 URL、Authorization、Cookie 和正文等敏感内容。只应在自己的手机、可信 NAS 和可信网络中使用。获得 Mobile Watch 应用访问权限的飞牛用户可以查看同一批记录。
 
-## 界面预览
+## 功能
 
-手机上先选域名，再从下方的「最近请求」里点开一条记录。点「展开全部」可以浏览更多域名和 IP。搜索框支持目标、端口、状态码、路由、查询参数和已过滤的请求与响应 JSON，例如输入 `443` 或 `200`。
+- **逐条请求**：同一 TCP 连接上的多个 HTTP/1.1 请求分别生成记录，不再只保留首次交换。
+- **HTTPS 解密**：NAS 本地生成专用 CA 和按域名签发的叶证书；上游服务器证书仍使用系统 CA 正常校验。
+- **完整报文详情**：保留完整 URL、请求头与响应头的顺序和重复字段、Cookie 原值、查询参数、状态码、响应头耗时和完整响应耗时。
+- **正文查看**：自动识别 JSON、Form、文本、Hex 和安全栅格图片；支持 gzip、deflate 预览，其他压缩格式可下载原始字节。
+- **原始字节下载**：正文单独存储、按需加载，不塞进每 1.5 秒刷新一次的记录列表。下载内容是去除 HTTP chunk 分帧后的原始实体字节，仍保留 Content-Encoding。
+- **继续完整转发**：单条正文达到保存上限后只停止保存多余部分，手机与服务器之间的实际转发不被截断，界面会明确标记。
+- **域名与全文元数据搜索**：可搜索域名、完整 URL、方法、状态、请求头和响应头；正文按需加载，不参与每轮全局搜索。
+- **移动端与桌面端**：手机全屏详情、桌面三栏布局、暂停刷新、复制当前详情、清空记录和 APP 事件导出。
+- **HTTPS 开关**：在页面右上角「HTTPS」中下载 CA 或切换解密。切换对新连接生效，无需重启应用。
 
-| 域名与最近请求 | 概览 | 请求 |
-| :---: | :---: | :---: |
-| <img src="docs/images/mobile-list.png" alt="手机端域名列表与最近请求" width="270"> | <img src="docs/images/overview.png" alt="连接目标、时间、端口和 HTTP 耗时" width="270"> | <img src="docs/images/request.png" alt="APP 请求地址、查询参数和过滤后的请求正文" width="270"> |
+## 记录与正文保留
 
-| 响应 | Cookies |
-| :---: | :---: |
-| <img src="docs/images/response.png" alt="自有应用上报的状态码和 JSON 响应摘要" width="270"> | <img src="docs/images/cookies.png" alt="明文 HTTP 的 Cookie 数量和安全属性统计" width="270"> |
-| 自有服务上报的 JSON 摘要 | 明文 HTTP 的安全属性统计 |
+记录最多保留 300 条，超出后删除最早记录及其正文。记录列表保存在内存中，正常重启后清空；当前运行的正文保存在应用私有数据目录的 `bodies/` 中，清空记录或淘汰记录时同步删除。
 
-- **暂停刷新**方便对照两条记录。暂停期间，后台仍会接收新连接。
-- **导出 APP** 会将当前筛选结果中的 APP 事件保存为 JSON 数组。在详情底部也可单独导出一条。导出只含已过滤的应用事件，不含其他代理连接。下载的文件可能仍包含服务名、主机名等信息，请检查后再分享。
-- **复制**只复制当前详情页的可见信息。分享前请检查目标地址和服务名。
-- **清空记录**会清空所有用户共享的记录，包括被筛选隐藏的条目，操作前会要求确认。
-- **记录保留**上限为 300 条，超出后先移除最早的记录。记录保存在内存中，正常重启应用后清空。
+默认每个请求正文和响应正文最多保存 **64 MiB**，可通过 `maxBodyBytes` 调整。正文以文件形式按需读取，因此查看大报文不会让整个 `/data` 轮询接口膨胀。正文预览最多读取解压后的前 1 MiB，Hex 预览最多显示前 256 KiB；已保存的原始字节可单独下载。
 
-### 一行记录代表什么
-
-| 来源 | 一行代表 | 详情页可见内容 |
-| --- | --- | --- |
-| TCP / UDP，包括 HTTPS | 一次代理连接 | 时间、目标域名或 IP、端口、传输协议、记录编号 |
-| 明文 HTTP/1，TCP 80 | 一条连接上的首次请求和响应 | 方法、部分请求头与响应头、状态码、响应头耗时、Cookie 统计 |
-| 自有服务上报的 APP 事件 | 服务主动发送的一次调试事件 | 服务名、路由模板、查询参数、耗时、允许的头字段、请求和响应 JSON、Cookie 统计 |
-
-同一条连接可能承载多个请求，因此**连接数不等于请求数**。HTTPS 记录没有解密后的请求头、响应正文或 Cookie 信息。明文 HTTP 也不保存原始正文。Cookies 页只统计请求 Cookie 数量、响应 Set-Cookie 数量，以及其中带有 Secure、HttpOnly、SameSite 属性的条数，不保留名称或值。未采集到的数据和实测为零会分别显示。
+APP 自主上报接口继续使用旧的隐私过滤规则，不会因为本次升级而自动接受原始敏感字段。手机代理抓包与 APP 上报是两种不同的数据来源。
 
 ## 安装
 
 ### 1. 检查环境
 
-适用于 x86-64 飞牛 NAS。构建需要 Bash、Git、fnpack、curl、tar 和 sha256sum。运行需要 NAS 的 `/usr/bin/python3` 为 3.11 或更高版本，并能导入 `h11`。
+适用于 x86-64 飞牛 NAS。构建需要 Bash、Git、fnpack、curl、tar 和 sha256sum。运行需要 NAS 的 `/usr/bin/python3` 为 3.11 或更高版本，并能导入 `h11` 和 `cryptography`。
 
 ```bash
 uname -m
-/usr/bin/python3 -c 'import sys, h11; print(sys.version, h11.__version__); assert sys.version_info >= (3, 11)'
+/usr/bin/python3 -c 'import sys, h11, cryptography; print(sys.version, h11.__version__, cryptography.__version__); assert sys.version_info >= (3, 11)'
 command -v fnpack
 ```
 
@@ -71,13 +62,15 @@ SING_BOX_ARCHIVE=/path/to/sing-box-1.14.11-linux-amd64.tar.gz bash build.sh
 
 1. 在飞牛应用中心选择手动安装，选取构建生成的 `out/mobilewatch.fpk`。
 2. 启动 Mobile Watch。若以前部署过独立版本，先备份设置并停止占用相同端口的旧进程。
-3. 从飞牛 App 或桌面点击 **Mobile Watch**。看板沿用飞牛会话，无需额外账号。获得应用访问权限的用户都能查看和清空记录。
+3. 从飞牛 App 或桌面点击 **Mobile Watch**。看板沿用飞牛会话，无需额外账号。
 
-看板通过飞牛网关 `/app/mobilewatch/` 打开，不提供独立的局域网网页入口。**不要将 28889 当作看板地址或映射到公网。**
+看板通过飞牛网关 `/app/mobilewatch/` 打开，不提供独立的局域网网页入口。**不要将 28889 或 29884 当作看板地址，也不要映射到公网。**
 
 ## 快速验证
 
-在 **NAS 本机**、仓库根目录运行下面的命令。无需连接手机。示例事件由 [examples/event.json](examples/event.json) 提供，使用保留的示例域名，命令只访问 NAS 本地接口。
+### APP 事件回归
+
+在 **NAS 本机**、仓库根目录运行：
 
 ```bash
 curl -i http://127.0.0.1:28889/event \
@@ -86,51 +79,26 @@ curl -i http://127.0.0.1:28889/event \
   --data-binary @examples/event.json
 ```
 
-返回 **204 No Content** 后，在看板搜索 `remaining`，选择 `inventory-api`。请求页会显示分页参数和数量，响应页会显示剩余库存 9。点击详情底部的「导出本条 JSON」可保存示例。这里的 200 是服务上报的业务状态码。此测试不验证手机到 NAS 的网络路径。
+返回 **204 No Content** 后，在看板搜索 `remaining`，选择 `inventory-api`。此测试只验证 APP 事件接口，不验证手机代理链路。
 
-```json
-{
-  "service": "inventory-api",
-  "method": "POST",
-  "origin": "https://api.example.org",
-  "route": "/v1/items/{id}/availability",
-  "query": {"page": 2, "limit": 10, "order": "asc"},
-  "requestHeaders": {"Accept": "application/json", "Content-Type": "application/json"},
-  "requestBody": {"quantity": 3, "filters": {"available": true, "sort": "stock"}},
-  "status": 200,
-  "durationMs": 42,
-  "responseHeaders": {"Content-Type": "application/json", "Cache-Control": "no-store"},
-  "responseBody": {"ok": true, "data": {"stock": 12, "remaining": 9, "status": "ready"}},
-  "cookieStats": {"cookies": 2, "setCookies": 1, "secure": 1, "httpOnly": 1, "sameSite": 1}
-}
+### HTTP 与 HTTPS 代理回归
+
+应用运行后，可在 NAS 本机直接测试内部 SOCKS 入口：
+
+```bash
+curl --socks5-hostname 127.0.0.1:29884 http://example.com/ -o /dev/null
+curl --socks5-hostname 127.0.0.1:29884 \
+  --cacert /var/apps/mobilewatch/var/ca/mobilewatch-ca.cer \
+  https://example.com/ -o /dev/null
 ```
 
-<details>
-<summary>自有服务接入规范与字段限制</summary>
+第二条命令让 curl 信任 Mobile Watch 的本地 CA。看板应分别出现 HTTP 和 HTTPS 的逐请求记录，并能查看响应正文。该测试只访问保留的示例站点；实际手机仍需按下节配置。
 
-每次请求完成后，由服务端向本机接口发送一个 JSON 对象，最大 16 KiB。请在发送前选取需要的字段，不要发送完整报文、登录凭证或用户资料。
+## 连接手机与 HTTPS
 
-| 字段 | 要求 |
-| --- | --- |
-| `service` | 必填，1–80 个字符，可用英文字母、数字、点、下划线和短横线 |
-| `method` | 必填，GET、POST、PUT、PATCH、DELETE、OPTIONS 或 HEAD |
-| `status` | 必填，100–599 的整数 |
-| `requestHeaders`、`responseHeaders` | 可选对象。仅显示 Accept、Content-Type、Content-Length、Content-Encoding、Date、Cache-Control，每个值最多 160 个字符 |
-| `origin`、`route` | 可选。固定 HTTP(S) 源和路由模板，例如 `/v1/items/{id}`。仅使用固定小写路径段、版本号或占位符，不传入实际 ID、URL 查询串、用户信息或片段。 |
-| `query` | 需要 route。允许分页字段 page、pageSize、limit、offset，以及 sort、order、format、active 的受限值。 |
-| `durationMs` | 非负整数，表示服务处理耗时，单位毫秒。 |
-| `requestBody`、`responseBody` | 可选 JSON 对象或数组。兼容旧的 `body` 响应字段。仅保留白名单中的数字、布尔值、固定枚举和嵌套结构。数组每层最多读取前 30 项，超过 5 层的子结构不保留。 |
-| `cookieStats` | 可选统计对象。cookies、setCookies、secure、httpOnly、sameSite 均为 0–10000 的整数。不要发送 Cookie 名称或值。 |
+### 1. 配置代理
 
-调用方应提供固定的服务名和路由模板。过滤器无法判断合法路径段中是否夹带私人信息。没有上报的项目不会从手机流量中补全。只在本机使用此接口，不要转发到公网。
-
-请求字段无效可能返回 400，缺少必要的操作头或从网关上报返回 403，事件体过大返回 413。过滤逻辑见 [debug_event.py](app/debug_event.py)。
-
-</details>
-
-## 连接手机
-
-以 Potatso 为例，在客户端新增一个 Shadowsocks 节点。建议先在可信网络验证服务，再测试远程连接。
+以 Potatso 为例，在客户端新增一个 Shadowsocks 节点：
 
 | 客户端选项 | 填写内容 |
 | --- | --- |
@@ -140,56 +108,98 @@ curl -i http://127.0.0.1:28889/event \
 | 加密方式 | `aes-256-gcm` |
 | 密码 | 本机设置文件中的 `password`，与飞牛登录密码无关 |
 
-选中节点并启动代理，确认测试网站已匹配代理规则，再打开一个新网页。回到 Mobile Watch，根据时间和目标查找新连接。若客户端在本地解析域名，看板可能只显示目标 IP。
+### 2. 安装并信任本地 CA
+
+在 Mobile Watch 页面右上角点击 **HTTPS → 下载 CA 证书**。证书只含公钥；CA 私钥和叶私钥仅保存在 NAS 的应用私有目录，不通过网页提供。
+
+- **iPhone / iPad**：建议用 Safari 打开本应用并下载证书。在“设置 → 通用 → VPN与设备管理”安装描述文件，然后到“设置 → 通用 → 关于本机 → 证书信任设置”对 Mobile Watch Local CA 启用完全信任。
+- **Android**：通常在“安全 → 加密与凭据 → 安装证书 → CA 证书”中安装。不同厂商菜单名称可能不同。
+
+**先安装并信任 CA，再启动手机代理。** 如果手机尚未信任 CA，开启解密时 HTTPS 会握手失败。可在页面暂时关闭解密，此时新 HTTPS 连接恢复为普通加密隧道，只显示域名、端口和连接信息。
+
+### 3. 开始抓包
+
+启动代理，确认网站或应用流量匹配代理规则，再打开一个新页面。回到 Mobile Watch，根据时间、域名、完整 URL 或状态码查找记录。
+
+代理模板启用 HTTP Host / TLS SNI sniff，尽量恢复目标域名。手机若直接使用 IP、应用使用证书固定或不允许用户 CA，仍可能无法解密。
 
 ## 配置与端口
 
-应用首次启动时自动创建 `/var/apps/mobilewatch/var/settings.json`。只在受信任的 NAS 管理环境中查看此文件。升级或重装前请妥善备份，避免把文件、密钥或节点二维码提交到 GitHub。
+应用首次启动时自动创建 `/var/apps/mobilewatch/var/settings.json`。该文件以及 `ca/`、`bodies/` 都含敏感信息，不应提交到 GitHub 或公开分享。
 
 | 配置项 | 用途 |
 | --- | --- |
 | `password` | 首次运行随机生成的代理密钥，至少 16 个字符 |
-| `proxyPort` | 可选，代理监听端口，默认 28888。修改并重启应用后，客户端也需同步 |
+| `proxyPort` | 可选，代理监听端口，默认 28888；修改后重启应用并同步手机配置 |
 | `block` | 可选，追加到拒绝规则的 IP 网段数组，使用 CIDR 格式 |
+| `httpsDecrypt` | 是否解密新 HTTPS 连接，默认 `true`；也可在页面中切换 |
+| `httpsBypass` | 可选域名数组；精确域名及其子域名使用加密隧道，不做 MITM |
+| `maxBodyBytes` | 每个请求或响应正文最多保存的字节数，默认 67108864 |
+
+`httpsBypass` 示例：
+
+```json
+{
+  "httpsBypass": ["pinned.example.com", "bank.example.org"]
+}
+```
+
+修改 `httpsBypass` 或 `maxBodyBytes` 后重启应用。`httpsDecrypt` 的页面开关会立即写入设置，对新连接生效。
 
 | 入口 | 用途 | 访问范围 |
 | --- | --- | --- |
-| `/app/mobilewatch/` | 看板、记录列表、清空 | 飞牛应用网关 |
+| `/app/mobilewatch/` | 看板、记录、正文、CA 下载与设置 | 飞牛应用网关鉴权 |
 | `28888/TCP + UDP` | Shadowsocks 代理 | 已配置密钥且网络可达的客户端 |
 | `127.0.0.1:28889/event` | APP 事件上报 | NAS 本机 |
-| `127.0.0.1:29884` | 明文 HTTP 转发 | 应用内部使用 |
+| `127.0.0.1:29884` | HTTP/HTTPS 请求解析与转发 | 应用内部使用 |
 
-代理模板默认使用 `223.5.5.5` 解析域名，并限制访问私有地址等目标。完整规则见 [proxy-template.json](app/proxy-template.json)。路由器放行、DDNS 和系统级开机自检均不由此安装包配置。
+代理模板默认使用 `223.5.5.5` 解析域名，拒绝私网、组播等目标。完整规则见 [proxy-template.json](app/proxy-template.json)。路由器放行、DDNS 和系统级开机自检不由此安装包配置。
 
-## 常见问题
+## 自有服务 APP 上报
 
-| 现象 | 建议先检查 |
+每次请求完成后，服务端仍可向本机 `127.0.0.1:28889/event` 发送最大 16 KiB 的 JSON 调试事件。该接口保留原有的白名单过滤、路由模板和 Cookie 统计行为，示例见 [examples/event.json](examples/event.json)，过滤逻辑见 [app/debug_event.py](app/debug_event.py)。
+
+请不要因为手机抓包已能保存完整报文，就把真实令牌、用户资料或完整生产报文转发给 APP 调试接口。
+
+## 限制与常见问题
+
+| 现象或限制 | 说明 |
 | --- | --- |
-| 飞牛中点不开应用 | 确认应用正在运行、当前账号有权限，再从飞牛桌面重新打开。直接访问 28889 不会显示网页。 |
-| 看板能打开，但没有记录 | 先做「快速验证」，再检查是否暂停刷新、是否选中了特定域名，以及手机流量是否经过该节点。 |
-| 能打开 NAS 管理页，代理却超时 | 管理页和代理使用不同端口。分别检查代理端口、路由器入站规则、域名解析以及客户端网络是否支持目标地址。 |
-| 只看到 443 和域名 | 这是加密连接的正常展示。调试自有 HTTPS 服务时，可由服务端主动上报所需摘要。 |
-| 详情没有后续请求 | 明文 HTTP 仅处理每条连接的首次交换；连接复用时，不会为后续请求逐条生成详情。 |
+| HTTPS 握手失败 | 先确认手机已安装并“完全信任”当前 CA。证书固定、双向 TLS 或 Android 应用不信任用户 CA 时，可关闭解密或配置 `httpsBypass`。 |
+| 只有域名和端口 | 该连接未启用解密、被 bypass，或没有形成可解析的 HTTP/1.1 请求。 |
+| HTTP/2 | 本地 TLS 两端 ALPN 只协商 HTTP/1.1，一般客户端会自动使用 HTTP/1.1。强制 h2-only 的客户端不支持。 |
+| HTTP/3 / QUIC | UDP 443 保持直连，不做解密，也不会出现 HTTP 正文。 |
+| WebSocket | 展示 Upgrade 请求和 101 响应；升级后双向转发后续帧，但暂不提供逐帧解析。 |
+| Brotli / Zstandard 正文 | 原始字节仍完整保存和转发；为避免高压缩比内容耗尽内存，不自动解压这些格式，请下载原始字节查看。 |
+| 正文显示“已截断” | 只是保存达到 `maxBodyBytes`，实际网络转发未截断。可调大限制后重新抓包。 |
+| 手机使用 IP 直连 | sniff 无法从不含 SNI/Host 的流量恢复域名；证书固定也可能导致无法解密。 |
+| 看板没有记录 | 检查是否暂停刷新、是否选中域名，以及手机流量是否确实经过该节点。 |
+| 飞牛中点不开应用 | 确认应用正在运行、当前账号有权限，再从飞牛桌面重新打开。28889 不是网页入口。 |
 
 ### 在 NAS 上检查运行状态
 
 ```bash
 appcenter-cli status mobilewatch
 ss -lntu | grep -E ':(28888|28889|29884) '
-tail -n 30 /var/apps/mobilewatch/var/watch.log
+tail -n 50 /var/apps/mobilewatch/var/watch.log
 ```
 
-端口检查示例使用默认配置。监听成功仅说明本机服务已启动，公网可达性需要从外部网络验证。提交问题时请先移除日志中的私人地址、域名和凭证。
+提交问题时请先移除日志、截图、URL 和报文中的私人地址、Cookie、Authorization、令牌与用户资料。
 
-## 开发与项目结构
+## 开发与测试
 
 | 文件 | 职责 |
 | --- | --- |
-| [app/index.html](app/index.html) | 移动端与桌面布局、筛选、详情、实时刷新 |
-| [app/watch.py](app/watch.py) | 网关、内存记录、代理进程与本机事件入口 |
-| [app/relay.py](app/relay.py) | 明文 HTTP 首次交换的有限字段与 Cookie 统计 |
-| [app/debug_event.py](app/debug_event.py) | APP 事件校验和字段过滤 |
+| [app/index.html](app/index.html) | 移动端与桌面布局、筛选、完整报文详情、正文预览和 HTTPS 设置 |
+| [app/watch.py](app/watch.py) | 网关、内存记录、正文端点、CA 下载、代理进程与本机事件入口 |
+| [app/relay.py](app/relay.py) | SOCKS、HTTP/1.1 逐请求转发、TLS MITM、动态证书和正文捕获 |
+| [app/debug_event.py](app/debug_event.py) | APP 事件校验和隐私过滤 |
 | [app/ui/config](app/ui/config) · [cmd/main](cmd/main) | 飞牛应用入口与启停脚本 |
 | [build.sh](build.sh) · [manifest](manifest) | 构建流程、平台和版本信息 |
 
-在源码根目录运行 `python3 -B test_event.py` 可验证事件过滤。代理核心的源码和许可见 [SagerNet/sing-box](https://github.com/SagerNet/sing-box/tree/v1.14.11)，HTTP 解析使用 [h11](https://github.com/python-hyper/h11)。
+```bash
+python3 -B test_event.py
+python3 -B -m unittest -v test_relay.py
+```
+
+测试覆盖同连接多请求、完整转发、保存上限、重复响应头、gzip 预览、CA 与叶证书。代理核心来自 [SagerNet/sing-box](https://github.com/SagerNet/sing-box/tree/v1.14.11)，HTTP/1.1 状态机使用 [h11](https://github.com/python-hyper/h11)，证书使用 [cryptography](https://cryptography.io/)。
